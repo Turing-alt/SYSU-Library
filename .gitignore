@@ -1,0 +1,10 @@
+/QT大作业/
+**/build/
+**/debug/
+**/release/
+*.user
+*.user.*
+*.pro.user
+*.pro.user.*
+Thumbs.db
+.DS_Store
