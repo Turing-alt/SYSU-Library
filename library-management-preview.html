@@ -45,12 +45,15 @@
       inset: -2.5%;
       width: 105%;
       height: 105%;
+      visibility: hidden;
       transform: translate3d(var(--shift-x, 0), var(--shift-y, 0), 0) scale(1.015);
       transform-origin: 50% 48%;
       transition: transform 1.4s cubic-bezier(.2,.7,.15,1);
       opacity: .92;
       transition: transform 1.4s cubic-bezier(.2,.7,.15,1);
     }
+
+    .scene.phase-build .shelves { visibility: visible; }
 
     .shelves path, .shelves line, .shelves polyline, .shelves rect {
       fill: none;
@@ -74,12 +77,17 @@
     .shelves .rack-line {
       stroke-dasharray: 1;
       stroke-dashoffset: 1;
+      stroke-opacity: 0;
       animation: none;
     }
 
     .scene.phase-build .shelves .rack-line { animation: draw 2.45s cubic-bezier(.5,0,.25,1) var(--line-delay, 0s) forwards; }
 
-    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes draw {
+      0% { stroke-dashoffset: 1; stroke-opacity: 0; }
+      4% { stroke-dashoffset: .96; stroke-opacity: 1; }
+      100% { stroke-dashoffset: 0; stroke-opacity: 1; }
+    }
 
     .door-void {
       position: absolute;
@@ -144,11 +152,13 @@
       inset: 0;
       width: 100%;
       height: 100%;
+      visibility: hidden;
       pointer-events: none;
       overflow: visible;
     }
+    .scene.phase-platform .platform { visibility: visible; }
     .platform path { fill: none; stroke: rgba(225,239,241,.64); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(177,226,232,.32)); }
-    .platform .platform-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    .platform .platform-line { stroke-dasharray: 1; stroke-dashoffset: 1; stroke-opacity: 0; }
     .scene.phase-platform .platform .platform-line { animation: draw 1.45s cubic-bezier(.5,0,.25,1) var(--platform-delay,0s) forwards; }
 
     .shelf-fade {
@@ -483,11 +493,9 @@
 
       // One mirrored coordinate grid keeps every diagonal and its vertical fold joined exactly.
       const ribCount = 41;
-      for (let index = 0; index < ribCount; index += 1) {
-        const t = (index / (ribCount - 1)) * 2 - 1;
+      const addPlatformRib = (t, index, hasVerticalFold) => {
         const farX = 800 + t * 300;
         const foldX = 800 + t * 900;
-        const hasVerticalFold = Math.abs(t) <= .25;
         const farPoint = `${farX.toFixed(2)} 555`;
         const foldPoint = `${foldX.toFixed(2)} 690`;
         const footPoint = `${foldX.toFixed(2)} 900`;
@@ -505,6 +513,21 @@
         path.setAttribute('class', 'platform-line');
         path.style.setProperty('--platform-delay', `${(index * .007).toFixed(3)}s`);
         platformRibs.appendChild(path);
+      };
+
+      for (let index = 0; index < ribCount; index += 1) {
+        const t = (index / (ribCount - 1)) * 2 - 1;
+        addPlatformRib(t, index, Math.abs(t) <= .25);
+      }
+
+      // Add interleaved folded rails only in the center; keep the outer straight rays unchanged.
+      let extraFoldIndex = 0;
+      for (let index = 0; index < ribCount - 1; index += 1) {
+        const t = ((index + .5) / (ribCount - 1)) * 2 - 1;
+        if (Math.abs(t) < .25) {
+          addPlatformRib(t, ribCount + extraFoldIndex, true);
+          extraFoldIndex += 1;
+        }
       }
 
       // Normalize every path so the SVG's line-draw animation runs from start to end.
