@@ -40,20 +40,49 @@
         #030405;
     }
 
+    .text-shelves,
     .shelves {
       position: absolute;
       inset: -2.5%;
       width: 105%;
       height: 105%;
-      visibility: hidden;
       transform: translate3d(var(--shift-x, 0), var(--shift-y, 0), 0) scale(1.015);
       transform-origin: 50% 48%;
       transition: transform 1.4s cubic-bezier(.2,.7,.15,1);
+    }
+
+    .text-shelves {
+      z-index: 1;
+      visibility: hidden;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .shelves {
+      z-index: 2;
+      visibility: hidden;
       opacity: .92;
       transition: transform 1.4s cubic-bezier(.2,.7,.15,1);
     }
 
     .scene.phase-build .shelves { visibility: visible; }
+
+    .text-shelves .book-words {
+      fill: rgba(204, 219, 221, .72);
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+      font-weight: 400;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+    .text-shelves .rail-words {
+      fill: rgba(235, 238, 232, .82);
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+      font-weight: 400;
+      letter-spacing: .12em;
+      pointer-events: none;
+    }
+
+    .scene.ready.has-pointer .text-shelves { visibility: visible; }
 
     .shelves path, .shelves line, .shelves polyline, .shelves rect {
       fill: none;
@@ -63,6 +92,8 @@
       stroke-linecap: round;
       stroke-linejoin: round;
     }
+
+    .shelves mask rect { fill: #fff; stroke: none; }
 
     .shelves .quiet { stroke: var(--line-dim); }
     .shelves .edge { stroke: rgba(238, 241, 244, .66); }
@@ -220,25 +251,6 @@
 
     .scene.ready .lamp { opacity: 1; }
 
-    .quote {
-      position: absolute;
-      z-index: 4;
-      width: min(290px, 30vw);
-      color: rgba(240, 239, 232, .94);
-      text-shadow: 0 0 18px rgba(255,255,255,.24);
-      opacity: 0;
-      transform: translateY(7px);
-      transition: opacity .75s ease, transform .9s cubic-bezier(.2,.7,.15,1);
-      pointer-events: none;
-    }
-
-    .quote.visible { opacity: 1; transform: translateY(0); }
-    .quote p { margin: 0 0 11px; font-size: clamp(14px, 1.45vw, 19px); line-height: 1.8; letter-spacing: .11em; }
-    .quote cite { font-size: 11px; font-style: normal; letter-spacing: .2em; color: rgba(220,224,224,.62); }
-    .quote.one { left: 8.2%; top: 34%; }
-    .quote.two { right: 8%; top: 62%; text-align: right; }
-    .quote.three { right: 13%; top: 23%; text-align: right; }
-
     .content {
       position: absolute;
       z-index: 5;
@@ -329,15 +341,12 @@
 
     @media (max-width: 700px) {
       .scene { min-height: 560px; }
-      .shelves { inset: -2% -19%; width: 138%; height: 104%; opacity: .72; }
+      .text-shelves, .shelves { inset: -2% -19%; width: 138%; height: 104%; }
+      .shelves { opacity: .72; }
       .content { top: 39%; width: 92vw; }
       h1 { font-size: clamp(27px, 8vw, 40px); letter-spacing: .16em; padding-left: .16em; }
       .roles { gap: 36px; margin-top: 38px; }
       .role { font-size: 16px; }
-      .quote { width: 44vw; }
-      .quote.one { left: 5%; top: 24%; }
-      .quote.two { right: 4%; top: 70%; }
-      .quote.three { right: 4%; top: 20%; }
       .lamp { background: radial-gradient(ellipse 145px 145px at var(--pointer-x) var(--pointer-y), rgba(128,195,205,.1), rgba(193,204,213,.04) 44%, transparent 100%), radial-gradient(ellipse 35px 35px at var(--pointer-x) var(--pointer-y), rgba(255,218,162,.13), transparent 100%); }
     }
 
@@ -348,8 +357,37 @@
 </head>
 <body>
   <main class="scene" id="scene" aria-label="图书管理系统首屏预览">
+    <svg class="text-shelves" id="text-shelves" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs id="text-paths">
+        <radialGradient id="textRevealGradient">
+          <stop offset="0%" stop-color="#fff" />
+          <stop offset="58%" stop-color="#fff" />
+          <stop offset="76%" stop-color="#aaa" />
+          <stop offset="100%" stop-color="#000" />
+        </radialGradient>
+        <mask id="textRevealMask" maskUnits="userSpaceOnUse" mask-type="luminance" x="0" y="0" width="1600" height="900">
+          <rect width="1600" height="900" fill="#000" />
+          <circle id="textRevealCircle" cx="800" cy="450" r="0" fill="url(#textRevealGradient)" />
+        </mask>
+      </defs>
+      <g id="text-reveal-content" mask="url(#textRevealMask)">
+        <g id="left-book-words"></g>
+        <g id="right-book-words"></g>
+        <g id="shelf-rail-words"></g>
+      </g>
+    </svg>
     <svg class="shelves" id="shelves" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
+        <radialGradient id="wireframeHoleGradient">
+          <stop offset="0%" stop-color="#000" />
+          <stop offset="58%" stop-color="#000" />
+          <stop offset="76%" stop-color="#555" />
+          <stop offset="100%" stop-color="#fff" />
+        </radialGradient>
+        <mask id="wireframeHoleMask" maskUnits="userSpaceOnUse" mask-type="luminance" x="0" y="0" width="1600" height="900">
+          <rect width="1600" height="900" fill="#fff" />
+          <circle id="wireframeHoleCircle" cx="800" cy="450" r="0" fill="url(#wireframeHoleGradient)" />
+        </mask>
         <linearGradient id="wallDepth" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stop-color="#111619" stop-opacity=".58" />
           <stop offset=".76" stop-color="#0a0e10" stop-opacity=".26" />
@@ -363,10 +401,12 @@
           <feGaussianBlur stdDeviation="20" />
         </filter>
       </defs>
-      <path class="shelf-surface" d="M0 -450 L800 260 L800 640 L0 1350 Z" />
-      <path class="shelf-surface right-surface" d="M0 -450 L800 260 L800 640 L0 1350 Z" transform="translate(1600 0) scale(-1 1)" />
-      <g id="left-racks" class="drawn"></g>
-      <g id="right-racks" class="drawn" transform="translate(1600 0) scale(-1 1)"></g>
+      <g mask="url(#wireframeHoleMask)">
+        <path class="shelf-surface" d="M0 -450 L800 260 L800 640 L0 1350 Z" />
+        <path class="shelf-surface right-surface" d="M0 -450 L800 260 L800 640 L0 1350 Z" transform="translate(1600 0) scale(-1 1)" />
+        <g id="left-racks" class="drawn"></g>
+        <g id="right-racks" class="drawn" transform="translate(1600 0) scale(-1 1)"></g>
+      </g>
     </svg>
 
     <div class="shelf-fade" aria-hidden="true"></div>
@@ -380,19 +420,6 @@
     <svg class="platform" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
       <g id="platform-ribs"></g>
     </svg>
-
-    <aside class="quote one" data-quote aria-hidden="true">
-      <p>问渠那得清如许，为有源头活水来。</p>
-      <cite>朱熹 ·《观书有感》</cite>
-    </aside>
-    <aside class="quote two" data-quote aria-hidden="true">
-      <p>读书破万卷，下笔如有神。</p>
-      <cite>杜甫 ·《奉赠韦左丞丈二十二韵》</cite>
-    </aside>
-    <aside class="quote three" data-quote aria-hidden="true">
-      <p>读万卷书，行万里路。</p>
-      <cite>董其昌 ·《画禅室随笔》</cite>
-    </aside>
 
     <section class="content" aria-labelledby="page-title">
       <h1 id="page-title">图书管理系统</h1>
@@ -410,30 +437,82 @@
     (() => {
       const scene = document.querySelector('#scene');
       const svg = document.querySelector('#shelves');
-      const quotes = [...document.querySelectorAll('[data-quote]')];
+      const wireframeHoleCircle = document.querySelector('#wireframeHoleCircle');
+      const textRevealCircle = document.querySelector('#textRevealCircle');
       const status = document.querySelector('#status');
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const quotePoints = [
-        { x: .20, y: .40 },
-        { x: .78, y: .68 },
-        { x: .82, y: .28 }
-      ];
       let width = window.innerWidth;
       let height = window.innerHeight;
       let pointer = { x: width / 2, y: height / 2 };
       let target = { ...pointer };
-      let activeQuote = -1;
 
       // Build two orderly shelf walls whose bays narrow toward a broad distant opening.
       const svgNS = 'http://www.w3.org/2000/svg';
       const leftWall = document.querySelector('#left-racks');
       const rightWall = document.querySelector('#right-racks');
+      const leftBookWords = document.querySelector('#left-book-words');
+      const rightBookWords = document.querySelector('#right-book-words');
+      const textPaths = document.querySelector('#text-paths');
+      const shelfRailWords = document.querySelector('#shelf-rail-words');
       const platformRibs = document.querySelector('#platform-ribs');
       const farX = 800;
       const depthStops = [0, 160, 300, 430, 550, 650, 730, 800];
       const topAt = (x) => -450 + 710 * Math.pow(x / farX, .88);
       const bottomAt = (x) => 1350 - 710 * Math.pow(x / farX, .88);
       const yAt = (x, fraction) => topAt(x) + (bottomAt(x) - topAt(x)) * fraction;
+      const bookPhrases = [
+        '读书破万卷下笔如有神',
+        '问渠那得清如许为有源头活水来',
+        '纸上得来终觉浅绝知此事要躬行',
+        '观千剑而后识器操千曲而后晓声',
+        '书山有路勤为径学海无涯苦作舟',
+        '腹有诗书气自华',
+        '读万卷书行万里路',
+        '知之者不如好之者好之者不如乐之者'
+      ];
+      const addSpineWords = (parent, x, top, bottom, bookWidth, depth, seed) => {
+        const available = bottom - top;
+        const fontSize = Math.max(3.2, Math.min(9, bookWidth * .5, available / 4.5)) * (1 - depth * .28);
+        const characterCount = Math.max(1, Math.floor(available / (fontSize * 1.18)));
+        const phrase = [...bookPhrases[seed % bookPhrases.length]];
+        const text = document.createElementNS(svgNS, 'text');
+        text.setAttribute('class', 'book-words');
+        text.setAttribute('x', x.toFixed(2));
+        text.setAttribute('font-size', fontSize.toFixed(2));
+        text.setAttribute('opacity', Math.max(.18, .52 - depth * .3).toFixed(2));
+        for (let index = 0; index < characterCount; index += 1) {
+          const glyph = document.createElementNS(svgNS, 'tspan');
+          glyph.setAttribute('x', x.toFixed(2));
+          glyph.setAttribute('y', (top + fontSize * (.9 + index * 1.18)).toFixed(2));
+          glyph.textContent = phrase[index % phrase.length];
+          text.appendChild(glyph);
+        }
+        parent.appendChild(text);
+      };
+
+      const addRailWords = (d, length, phrase, id, opacity = .58) => {
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('id', id);
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        textPaths.appendChild(path);
+
+        const text = document.createElementNS(svgNS, 'text');
+        text.setAttribute('class', 'rail-words');
+        text.setAttribute('font-size', '8.5');
+        text.setAttribute('opacity', opacity.toFixed(2));
+        const textPath = document.createElementNS(svgNS, 'textPath');
+        textPath.setAttribute('href', `#${id}`);
+        textPath.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', `#${id}`);
+        textPath.setAttribute('startOffset', '0');
+        textPath.setAttribute('textLength', length.toFixed(2));
+        textPath.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+        const repeats = Math.ceil(length / ([...phrase].length * 8.5 * .92));
+        textPath.textContent = `${phrase}　`.repeat(repeats);
+        text.appendChild(textPath);
+        shelfRailWords.appendChild(text);
+      };
+
       const addRackPath = (parent, d, className, opacity = 1, depth = 0) => {
         const path = document.createElementNS(svgNS, 'path');
         path.setAttribute('d', d);
@@ -444,7 +523,7 @@
         parent.appendChild(path);
       };
 
-      const buildWall = (parent) => {
+      const buildWall = (parent, wordParent, mirrored = false) => {
         depthStops.forEach((x, index) => {
           const depth = x / farX;
           addRackPath(parent, `M${x} ${topAt(x).toFixed(1)} V${bottomAt(x).toFixed(1)}`,
@@ -476,6 +555,8 @@
               const spineClass = accent ? 'book-spine accent-spine' : 'book-spine';
               addRackPath(parent, `M${x.toFixed(1)} ${bookTop.toFixed(1)} V${(lower - 3).toFixed(1)}`,
                 spineClass, .88 - depth * .70, depth);
+              addSpineWords(wordParent, mirrored ? 1600 - x : x, bookTop + 1, lower - 4,
+                (x1 - x0) / count, depth, book + row * 3 + bay * 5);
               if ((book + row + bay) % 4 === 0) {
                 const labelY = bookTop + (lower - bookTop) * .34;
                 const markWidth = Math.min(5, (x1 - x0) / count * .32);
@@ -488,8 +569,20 @@
         }
       };
 
-      buildWall(leftWall);
-      buildWall(rightWall);
+      buildWall(leftWall, leftBookWords);
+      buildWall(rightWall, rightBookWords, true);
+
+      [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1].forEach((fraction, index) => {
+        const nearY = yAt(0, fraction);
+        const farY = yAt(farX, fraction);
+        const phrase = bookPhrases[(index + 2) % bookPhrases.length];
+        const leftLength = Math.hypot(farX, farY - nearY);
+        const rightLength = Math.hypot(farX, farY - nearY);
+        addRailWords(`M0 ${nearY.toFixed(2)} L${farX} ${farY.toFixed(2)}`,
+          leftLength, phrase, `rail-left-${index}`, index === 3 ? .72 : .56);
+        addRailWords(`M${farX} ${farY.toFixed(2)} L${farX * 2} ${nearY.toFixed(2)}`,
+          rightLength, phrase, `rail-right-${index}`, index === 3 ? .72 : .56);
+      });
 
       // One mirrored coordinate grid keeps every diagonal and its vertical fold joined exactly.
       const ribCount = 41;
@@ -542,13 +635,37 @@
       const move = (event) => {
         target.x = event.clientX;
         target.y = event.clientY;
+        scene.classList.add('has-pointer');
         scene.style.setProperty('--pointer-x', `${target.x}px`);
         scene.style.setProperty('--pointer-y', `${target.y}px`);
+        updateReveal(target.x, target.y);
+      };
+
+      const updateReveal = (clientX, clientY) => {
+        const matrix = svg.getScreenCTM();
+        if (!matrix) return;
+        const point = svg.createSVGPoint();
+        point.x = clientX;
+        point.y = clientY;
+        const center = point.matrixTransform(matrix.inverse());
+
+        const radiusPoint = svg.createSVGPoint();
+        radiusPoint.x = clientX + (width <= 700 ? 145 : 190);
+        radiusPoint.y = clientY;
+        const radiusEdge = radiusPoint.matrixTransform(matrix.inverse());
+        const radius = Math.hypot(radiusEdge.x - center.x, radiusEdge.y - center.y);
+
+        [wireframeHoleCircle, textRevealCircle].forEach((circle) => {
+          circle.setAttribute('cx', center.x.toFixed(2));
+          circle.setAttribute('cy', center.y.toFixed(2));
+          circle.setAttribute('r', radius.toFixed(2));
+        });
       };
 
       const resize = () => {
         width = window.innerWidth;
         height = window.innerHeight;
+        updateReveal(target.x, target.y);
       };
 
       const animate = () => {
@@ -560,15 +677,6 @@
         svg.style.setProperty('--shift-x', `${dx.toFixed(2)}px`);
         svg.style.setProperty('--shift-y', `${dy.toFixed(2)}px`);
 
-        const near = quotePoints.findIndex((point) => {
-          const px = point.x * width;
-          const py = point.y * height;
-          return Math.hypot(pointer.x - px, pointer.y - py) < Math.min(185, width * .16);
-        });
-        if (near !== activeQuote) {
-          activeQuote = near;
-          quotes.forEach((quote, index) => quote.classList.toggle('visible', index === near));
-        }
         requestAnimationFrame(animate);
       };
 
