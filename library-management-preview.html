@@ -74,6 +74,11 @@
       text-anchor: middle;
       pointer-events: none;
     }
+    .scene.phase-build .text-shelves .book-words,
+    .scene.phase-build .text-shelves .rail-words {
+      opacity: 0;
+      animation: words-appear 2.45s cubic-bezier(.5,0,.25,1) var(--line-delay, 0s) forwards;
+    }
     .text-shelves .rail-words {
       fill: rgba(235, 238, 232, .82);
       font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
@@ -82,7 +87,9 @@
       pointer-events: none;
     }
 
-    .scene.ready.has-pointer .text-shelves { visibility: visible; }
+    .scene.phase-build.has-pointer .text-shelves { visibility: visible; }
+
+    @keyframes words-appear { to { opacity: var(--word-opacity, .58); } }
 
     .shelves path, .shelves line, .shelves polyline, .shelves rect {
       fill: none;
@@ -474,12 +481,14 @@
         const available = bottom - top;
         const fontSize = Math.max(3.2, Math.min(9, bookWidth * .5, available / 4.5)) * (1 - depth * .28);
         const characterCount = Math.max(1, Math.floor(available / (fontSize * 1.18)));
+        const depthDelay = reducedMotion ? 0 : .22 + (1 - depth) * .42;
         const phrase = [...bookPhrases[seed % bookPhrases.length]];
         const text = document.createElementNS(svgNS, 'text');
         text.setAttribute('class', 'book-words');
         text.setAttribute('x', x.toFixed(2));
         text.setAttribute('font-size', fontSize.toFixed(2));
-        text.setAttribute('opacity', Math.max(.18, .52 - depth * .3).toFixed(2));
+        text.style.setProperty('--word-opacity', Math.max(.18, .52 - depth * .3).toFixed(2));
+        text.style.setProperty('--line-delay', `${depthDelay.toFixed(2)}s`);
         for (let index = 0; index < characterCount; index += 1) {
           const glyph = document.createElementNS(svgNS, 'tspan');
           glyph.setAttribute('x', x.toFixed(2));
@@ -500,7 +509,8 @@
         const text = document.createElementNS(svgNS, 'text');
         text.setAttribute('class', 'rail-words');
         text.setAttribute('font-size', '8.5');
-        text.setAttribute('opacity', opacity.toFixed(2));
+        text.style.setProperty('--word-opacity', opacity.toFixed(2));
+        text.style.setProperty('--line-delay', reducedMotion ? '0s' : '.1s');
         const textPath = document.createElementNS(svgNS, 'textPath');
         textPath.setAttribute('href', `#${id}`);
         textPath.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', `#${id}`);
