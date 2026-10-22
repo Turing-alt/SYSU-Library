@@ -366,11 +366,11 @@
     }
     .light-thread path {
       fill: none;
-      stroke: rgba(218,239,241,.56);
-      stroke-width: 1;
+      stroke: rgba(218,239,241,.5);
+      stroke-width: .8;
       vector-effect: non-scaling-stroke;
-      filter: drop-shadow(0 0 3px rgba(177,226,232,.24));
     }
+    .light-thread .road-light-pulse { stroke: rgba(229,244,246,.72); stroke-width: 1; filter: drop-shadow(0 0 2px rgba(177,226,232,.22)); }
     .scene.transitioning .light-thread { opacity: var(--thread-opacity, 0); }
 
     .scene.transitioning .particles { opacity: var(--ambient-opacity, 0); }
@@ -744,7 +744,7 @@
     </section>
 
     <svg class="light-thread" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
-      <path id="light-thread-path" d="M800 450 L800 690" pathLength="1" />
+      <g id="light-strands"></g>
     </svg>
 
     <section class="login-screen" id="login-screen" aria-label="登录">
@@ -783,7 +783,7 @@
       const textRevealCircle = document.querySelector('#textRevealCircle');
       const status = document.querySelector('#status');
       const roles = [...document.querySelectorAll('[data-role]')];
-      const lightThread = document.querySelector('#light-thread-path');
+      const lightStrands = document.querySelector('#light-strands');
       const loginScreen = document.querySelector('#login-screen');
       const loginForm = document.querySelector('#login-form');
       const loginContext = document.querySelector('#login-context');
@@ -1001,10 +1001,14 @@
         travelLanes.push({ lateral, folded, segments });
       };
 
-      const projectRoadPoint = (lateral, depth, folded) => {
+      const roadPoint = (lateral, depth, folded) => {
         const spread = road.lateralFocal / depth;
         const x = 800 + lateral * (folded ? Math.min(spread, 900) : spread);
         const y = road.vanishingY + road.verticalFocal / depth;
+        return { x, y };
+      };
+      const projectRoadPoint = (lateral, depth, folded) => {
+        const { x, y } = roadPoint(lateral, depth, folded);
         return `${x.toFixed(2)} ${y.toFixed(2)}`;
       };
 
@@ -1059,6 +1063,19 @@
         }
       }
 
+      // A few existing rails receive the point's light. Their connectors end exactly at each rail's projected far tip.
+      const lightRays = travelLanes.filter(({ lateral }) => {
+        const tenth = Math.round(Math.abs(lateral) * 10);
+        return tenth >= 1 && tenth <= 4 && Math.abs(Math.abs(lateral) - tenth / 10) < .001;
+      }).map((lane) => {
+        const connector = document.createElementNS(svgNS, 'path');
+        const pulse = document.createElementNS(svgNS, 'path');
+        connector.setAttribute('class', 'road-light-connector');
+        pulse.setAttribute('class', 'road-light-pulse');
+        lightStrands.append(connector, pulse);
+        return { lane, connector, pulse };
+      });
+
       // Normalize every path so the SVG's line-draw animation runs from start to end.
       document.querySelectorAll('.shelves .drawn path, .platform .platform-line').forEach((path) => path.setAttribute('pathLength', '1'));
 
@@ -1089,6 +1106,38 @@
       const smoothstep = (edge0, edge1, value) => {
         const t = clamp01((value - edge0) / (edge1 - edge0));
         return t * t * (3 - 2 * t);
+      };
+
+      const updateLightTransition = (progress, phase) => {
+        const cameraZ = road.travelDistance * progress;
+        const origin = `M800 ${road.vanishingY.toFixed(2)}`;
+        lightRays.forEach(({ lane, connector, pulse }) => {
+          const { lateral, folded } = lane;
+          const local = clamp01((phase - .12 - Math.abs(lateral) * .25) / .72);
+          const far = lane.segments[0].farZ - cameraZ;
+          const near = Math.max(road.nearPlane, lane.segments[0].nearZ - cameraZ);
+          if (local <= 0 || far <= near || phase >= 1) {
+            connector.setAttribute('d', '');
+            pulse.setAttribute('d', '');
+            return;
+          }
+
+          const tip = roadPoint(lateral, far, folded);
+          const reach = smoothstep(0, .52, local);
+          const connectorX = 800 + (tip.x - 800) * reach;
+          const connectorY = road.vanishingY + (tip.y - road.vanishingY) * reach;
+          connector.setAttribute('d', `${origin} L${connectorX.toFixed(2)} ${connectorY.toFixed(2)}`);
+          connector.setAttribute('opacity', (.24 * smoothstep(0, .2, local) * (1 - smoothstep(.52, .83, local))).toFixed(3));
+
+          const flow = smoothstep(.46, .92, local);
+          const head = far - (far - near) * flow;
+          const tail = Math.min(far, head + (far - near) * .13);
+          const points = [projectRoadPoint(lateral, tail, folded)];
+          if (folded && head < 4 && tail > 4) points.push(projectRoadPoint(lateral, 4, true));
+          points.push(projectRoadPoint(lateral, head, folded));
+          pulse.setAttribute('d', `M${points.join(' L')}`);
+          pulse.setAttribute('opacity', (.34 * smoothstep(.45, .58, local) * (1 - smoothstep(.82, 1, local))).toFixed(3));
+        });
       };
 
       const cubicBezier = (x1, y1, x2, y2, x) => {
@@ -1129,7 +1178,7 @@
         });
       };
 
-      const setTravelFrame = (progress) => {
+      const setTravelFrame = (progress, lightPhase = 1) => {
         const p = clamp01(progress);
         // The entrance walls sit closer to the lens, so their projected parallax grows faster than the distant title.
         const shelfScale = 1.015 + 4.0 * Math.pow(p, 1.08);
@@ -1137,8 +1186,8 @@
         const titleScale = 1 + 4.8 * Math.pow(titleProgress, 1.55);
         const titleY = -window.innerHeight * 1.42 * Math.pow(titleProgress, 1.22);
         const platformOpacity = 1 - smoothstep(.45, .88, p);
-        const lightProgress = clamp01(p / .20);
-        const lightOpacity = 1 - smoothstep(.16, .42, p);
+        const pointSettle = smoothstep(0, .38, lightPhase);
+        const pointDissolve = smoothstep(.22, .76, lightPhase);
         const loginProgress = smoothstep(.62, 1, p);
         const loginScale = .86 + .14 * loginProgress;
         const rootStyle = scene.style;
@@ -1153,16 +1202,15 @@
         rootStyle.setProperty('--lamp-opacity', (1 - p).toFixed(3));
         rootStyle.setProperty('--seam-opacity', (1 - smoothstep(.02, .25, p)).toFixed(3));
         rootStyle.setProperty('--door-opacity', (1 - smoothstep(0, .20, p)).toFixed(3));
-        rootStyle.setProperty('--thread-opacity', (lightOpacity * .9).toFixed(3));
-        rootStyle.setProperty('--light-opacity', lightOpacity.toFixed(3));
-        rootStyle.setProperty('--light-y', `${(lightProgress * height * 240 / 900).toFixed(1)}px`);
-        rootStyle.setProperty('--light-scale', (1 - .35 * lightProgress).toFixed(3));
+        rootStyle.setProperty('--thread-opacity', (1 - smoothstep(.82, 1, lightPhase)).toFixed(3));
+        rootStyle.setProperty('--light-opacity', (.88 * (1 - pointDissolve)).toFixed(3));
+        rootStyle.setProperty('--light-y', `${((road.vanishingY - 450) * scene.clientHeight / 900 * pointSettle).toFixed(1)}px`);
+        rootStyle.setProperty('--light-scale', (.55 - .42 * pointDissolve).toFixed(3));
         rootStyle.setProperty('--login-scale', loginScale.toFixed(3));
         rootStyle.setProperty('--login-opacity', loginProgress.toFixed(3));
 
-        const endpoint = 450 + 240 * lightProgress;
-        lightThread.setAttribute('d', `M800 450 L800 ${endpoint.toFixed(1)}`);
         updateTravelRoad(p);
+        updateLightTransition(p, lightPhase);
         // Cull the finite entrance walls after both aperture edges have passed the viewport plus their glow margin.
         const horizontalScale = width <= 700 ? 1.38 : 1.05;
         const verticalScale = width <= 700 ? 1.04 : 1.05;
@@ -1193,7 +1241,7 @@
         scene.classList.add('transitioning');
         scene.classList.remove('returning');
         setBuildingOpening(1);
-        setTravelFrame(0);
+        setTravelFrame(0, 0);
         roles.forEach((role) => { role.disabled = true; });
         const duration = reducedMotion ? 0 : 1260;
         const startedAt = performance.now();
@@ -1202,7 +1250,7 @@
           const linear = duration === 0 ? 1 : clamp01((now - startedAt) / duration);
           // One eased camera value drives the shelf parallax, title passage, floor and arrival.
           const camera = linear * linear * (3 - 2 * linear);
-          setTravelFrame(camera);
+          setTravelFrame(camera, reducedMotion ? 1 : clamp01((now - startedAt) / 260));
           if (linear < 1) travelFrame = requestAnimationFrame(tick);
         };
         travelFrame = requestAnimationFrame(tick);
