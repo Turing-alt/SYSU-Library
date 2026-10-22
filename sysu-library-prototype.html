@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SYSU LIBRARY · 数字图书馆</title>
+  <script>
+    // Consume the one-use handoff before CSS or the particle module can paint.
+    try {
+      if (sessionStorage.getItem('libraryEntryTransition') === '1') {
+        sessionStorage.removeItem('libraryEntryTransition');
+        document.documentElement.classList.add('library-entry');
+      }
+    } catch { /* Direct visits remain usable when storage is unavailable. */ }
+    // A failed module must never leave the visitor behind a permanent black cover.
+    window.setTimeout(() => {
+      const root = document.documentElement;
+      if (root.classList.contains('library-entry') && !root.classList.contains('entry-ready')) {
+        root.classList.add('entry-ready', 'entry-ui-visible');
+        const rail = document.querySelector('.rail');
+        if (rail) rail.inert = false;
+        window.setTimeout(() => root.classList.remove('library-entry', 'entry-ready', 'entry-ui-visible'), 700);
+      }
+    }, 7000);
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #030405;
+      --white: #e8e7e4;
+      --muted: #aaa9a8;
+      --rule: rgba(220,220,220,.46);
+      --rail-left: clamp(28px, 3.15vw, 62px);
+      --rail-width: clamp(270px, 17.8vw, 342px);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: var(--paper);
+      color: var(--white);
+      font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", SimSun, serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    button { font: inherit; }
+    .app { position: relative; width: 100%; height: 100dvh; min-height: 570px; overflow: hidden; }
+    .app::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 69% 51%, transparent 22%, rgba(0,0,0,.18) 78%);
+    }
+    .visual {
+      position: absolute;
+      inset: 0 0 0 32%;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .visual canvas { display: block; width: 100%; height: 100%; }
+    .visual-fallback {
+      position: absolute;
+      left: 54%; top: 53%;
+      transform: translate(-50%,-50%);
+      color: #777;
+      font: 12px/1.8 Georgia, serif;
+      letter-spacing: .17em;
+      text-align: center;
+      display: none;
+    }
+    .visual.no-webgl .visual-fallback { display: block; }
+    .rail {
+      position: absolute;
+      z-index: 3;
+      left: var(--rail-left);
+      top: 0;
+      bottom: 0;
+      width: var(--rail-width);
+      display: flex;
+      flex-direction: column;
+      padding: 42px 38px 39px 36px;
+      border-left: 1px solid var(--rule);
+      border-right: 1px solid var(--rule);
+      background: rgba(9,9,9,.97);
+    }
+    .brand { flex: none; }
+    .brand-en {
+      margin: 0;
+      white-space: nowrap;
+      font: 20px/1.3 Georgia, "Times New Roman", serif;
+      letter-spacing: .235em;
+    }
+    .brand-zh { margin: 7px 0 0; font-size: 14px; letter-spacing: .22em; white-space: nowrap; }
+    .brand-rule { width: 27px; height: 1px; margin-top: 34px; background: var(--rule); }
+    .nav {
+      flex: 1;
+      min-height: 0;
+      margin: 42px -38px 0 -36px;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #404040 transparent;
+    }
+    .nav::-webkit-scrollbar { width: 3px; }
+    .nav::-webkit-scrollbar-thumb { background: #404040; }
+    .nav-item {
+      position: relative;
+      width: calc(100% - 72px);
+      min-height: 89px;
+      margin: 0 38px 0 36px;
+      padding: 17px 0 12px;
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      grid-template-rows: auto auto;
+      align-content: center;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid transparent;
+      color: #aaa9aa;
+      background: none;
+      cursor: pointer;
+      transition: color .32s ease, border-color .32s ease;
+    }
+    .nav-item:hover { color: #e7e6e2; }
+    .nav-item[aria-current="page"] { color: #e8e7e5; border-bottom-color: var(--rule); }
+    .nav-item[aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      left: -41px;
+      width: 6px;
+      background: #f4f3f0;
+    }
+    .nav-num {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      padding-top: 1px;
+      font: 21px/1.15 Georgia, "Times New Roman", serif;
+      letter-spacing: .055em;
+    }
+    .nav-zh { grid-column: 2; grid-row: 1; font-size: 18px; line-height: 1.4; letter-spacing: .18em; white-space: nowrap; }
+    .nav-en { grid-column: 2; grid-row: 2; margin-top: 6px; font: 13px/1.4 Georgia, "Times New Roman", serif; letter-spacing: .16em; white-space: nowrap; }
+    .nav-item:focus-visible, .rail-exit:focus-visible {
+      outline: 1px solid #d8d8d6;
+      outline-offset: 3px;
+    }
+    .rail-foot { flex: none; padding-top: 15px; margin-top: 6px; border-top: 1px solid var(--rule); }
+    .rail-time-row { display: flex; align-items: center; justify-content: space-between; }
+    .rail-time { font: 25px/1.2 Georgia, "Times New Roman", serif; letter-spacing: .015em; }
+    .rail-exit {
+      border: 0;
+      color: var(--white);
+      background: none;
+      cursor: pointer;
+      padding: 6px;
+      margin-right: -6px;
+      font: 24px/1 Georgia, serif;
+      transition: opacity .2s ease;
+    }
+    .rail-exit:hover { opacity: .58; }
+    .rail-date { margin-top: 5px; font: 12px/1.4 Georgia, "Times New Roman", serif; color: var(--muted); letter-spacing: .13em; }
+    .copy {
+      position: absolute;
+      z-index: 2;
+      top: 21.8%;
+      left: calc(var(--rail-left) + var(--rail-width) + clamp(68px, 4.75vw, 91px));
+      width: min(360px, 21vw);
+    }
+    .copy-rule { width: 26px; height: 1px; background: #b6b6b6; }
+    .copy-content { transition: opacity .2s ease; }
+    .copy-content.is-changing { opacity: 0; }
+    .copy h1 {
+      margin: 26px 0 31px;
+      color: #e9e8e6;
+      font-size: clamp(20px, 1.54vw, 27px);
+      font-weight: 400;
+      line-height: 1.48;
+      letter-spacing: .22em;
+      white-space: pre-line;
+    }
+    .copy-en {
+      margin: 34px 0 0;
+      color: #c9c8c7;
+      font: 14px/1.9 Georgia, "Times New Roman", serif;
+      letter-spacing: .15em;
+      white-space: pre-line;
+    }
+    .entry-cover { display: none; position: fixed; inset: 0; z-index: 10; background: #030405; pointer-events: none; }
+    html.library-entry .entry-cover { display: block; opacity: 1; }
+    html.library-entry.entry-ready .entry-cover { opacity: 0; transition: opacity .28s ease-out; }
+    html.library-entry .rail,
+    html.library-entry .copy { opacity: 0; transition: opacity .62s ease; }
+    html.library-entry.entry-ui-visible .rail,
+    html.library-entry.entry-ui-visible .copy { opacity: 1; }
+    @media (max-height: 780px) and (min-width: 741px) {
+      .rail { padding-top: 27px; padding-bottom: 22px; }
+      .brand-rule { margin-top: 22px; }
+      .nav { margin-top: 24px; }
+      .nav-item { min-height: 76px; }
+      .copy { top: 20%; }
+    }
+    @media (max-width: 1100px) and (min-width: 741px) {
+      :root { --rail-left: 22px; --rail-width: 252px; }
+      .rail { padding-right: 26px; padding-left: 26px; }
+      .nav { margin-left: -26px; margin-right: -26px; }
+      .nav-item { margin-left: 26px; margin-right: 26px; width: calc(100% - 52px); grid-template-columns: 42px 1fr; }
+      .nav-item[aria-current="page"]::before { left: -29px; }
+      .copy { left: 310px; width: 260px; }
+      .visual { left: 29%; }
+    }
+    @media (max-width: 740px) {
+      body { overflow: auto; }
+      .app { min-height: 690px; }
+      .rail {
+        left: 0; top: 0; bottom: auto; width: 100%; height: 145px;
+        padding: 20px 22px 0;
+        border-left: 0; border-right: 0; border-bottom: 1px solid var(--rule);
+        background: #090909;
+      }
+      .brand-en { font-size: 16px; }
+      .brand-zh { margin-top: 2px; font-size: 10px; }
+      .brand-rule, .rail-foot { display: none; }
+      .nav {
+        flex: none;
+        margin: 20px -22px 0;
+        padding: 0 22px;
+        display: flex;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+      }
+      .nav::-webkit-scrollbar { display: none; }
+      .nav-item {
+        flex: 0 0 auto;
+        width: auto;
+        min-height: 56px;
+        margin: 0 28px 0 0;
+        padding: 5px 0 8px;
+        display: block;
+        border-bottom-color: transparent;
+      }
+      .nav-item[aria-current="page"]::before { left: 0; right: 0; top: auto; bottom: -1px; width: auto; height: 2px; }
+      .nav-num { display: none; }
+      .nav-zh { font-size: 14px; }
+      .nav-en { display: block; margin-top: 0; font-size: 10px; }
+      .copy { left: 7%; top: 174px; width: 86%; }
+      .copy h1 { margin: 17px 0 20px; font-size: 20px; line-height: 1.52; }
+      .copy-en { margin-top: 20px; font-size: 11px; line-height: 1.55; }
+      .visual { inset: 275px 0 0 0; }
+      .app::after { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html.library-entry .entry-cover,
+      html.library-entry .rail,
+      html.library-entry .copy { transition: none; }
+      .copy-content, .nav-item { transition-duration: 0s; }
+    }
+  </style>
+</head>
+<body>
+  <div class="entry-cover" aria-hidden="true"></div>
+  <main class="app" aria-label="中山大学图书馆数字系统">
+    <div class="visual" id="visual" aria-hidden="true">
+      <div class="visual-fallback">THREE-DIMENSIONAL GUIDE UNAVAILABLE</div>
+    </div>
+
+    <aside class="rail" aria-label="主导航">
+      <header class="brand">
+        <p class="brand-en">SYSU LIBRARY</p>
+        <p class="brand-zh">中山大学图书馆数字系统</p>
+        <div class="brand-rule" aria-hidden="true"></div>
+      </header>
+      <nav class="nav" id="nav" aria-label="图书馆功能">
+        <button class="nav-item" type="button" data-view="overview" aria-current="page"><span class="nav-num">01</span><span class="nav-zh">总览</span><span class="nav-en">Overview</span></button>
+        <button class="nav-item" type="button" data-view="search"><span class="nav-num">02</span><span class="nav-zh">图书检索</span><span class="nav-en">Search</span></button>
+        <button class="nav-item" type="button" data-view="browse"><span class="nav-num">03</span><span class="nav-zh">分类浏览</span><span class="nav-en">Browse</span></button>
+        <button class="nav-item" type="button" data-view="loans"><span class="nav-num">04</span><span class="nav-zh">我的借阅</span><span class="nav-en">My Loans</span></button>
+        <button class="nav-item" type="button" data-view="recommended"><span class="nav-num">05</span><span class="nav-zh">推荐阅读</span><span class="nav-en">Recommended</span></button>
+        <button class="nav-item" type="button" data-view="notices"><span class="nav-num">06</span><span class="nav-zh">公告与资讯</span><span class="nav-en">Notices</span></button>
+        <button class="nav-item" type="button" data-view="profile"><span class="nav-num">07</span><span class="nav-zh">个人中心</span><span class="nav-en">Profile</span></button>
+      </nav>
+      <footer class="rail-foot">
+        <div class="rail-time-row"><time class="rail-time" id="time"></time><button class="rail-exit" type="button" id="back" title="返回入口页面" aria-label="返回入口页面">−</button></div>
+        <div class="rail-date" id="date"></div>
+      </footer>
+    </aside>
+
+    <section class="copy" aria-live="polite" aria-atomic="true">
+      <div class="copy-rule" aria-hidden="true"></div>
+      <div class="copy-content" id="copy-content">
+        <h1 id="headline">在更大的知识坐标中<br>与世界重新相遇。</h1>
+        <div class="copy-rule" aria-hidden="true"></div>
+        <p class="copy-en" id="subline">IN A LARGER<br>KNOWLEDGE COORDINATE<br>MEET THE WORLD ANEW.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Flat interface and navigation are intentionally independent of the 3D canvas.
+    (() => {
+      const views = {
+        overview: ["在更大的知识坐标中\n与世界重新相遇。", "IN A LARGER\nKNOWLEDGE COORDINATE\nMEET THE WORLD ANEW."],
+        search: ["从一册书开始\n抵达更远的世界。", "BEGIN WITH A BOOK\nAND TRAVEL BEYOND."],
+        browse: ["沿知识的脉络\n发现新的方向。", "FOLLOW THE THREADS\nOF KNOWLEDGE."],
+        loans: ["每一次借阅\n都是一段新的旅程。", "EVERY LOAN\nBEGINS A JOURNEY."],
+        recommended: ["让下一本好书\n与你不期而遇。", "LET YOUR NEXT READ\nFIND ITS WAY TO YOU."],
+        notices: ["在这里了解\n图书馆的最新动态。", "STAY CLOSE TO\nTHE LIBRARY'S STORIES."],
+        profile: ["你的阅读轨迹\n从这里延展。", "YOUR READING PATH\nCONTINUES HERE."]
+      };
+      const nav = document.getElementById('nav');
+      const buttons = [...nav.querySelectorAll('.nav-item')];
+      const content = document.getElementById('copy-content');
+      const headline = document.getElementById('headline');
+      const subline = document.getElementById('subline');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let changeTimer = 0;
+      let active = 'overview';
+
+      function select(view) {
+        if (!views[view] || view === active) return;
+        active = view;
+        buttons.forEach(button => {
+          if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
+          else button.removeAttribute('aria-current');
+        });
+        clearTimeout(changeTimer);
+        content.classList.add('is-changing');
+        changeTimer = setTimeout(() => {
+          headline.textContent = views[view][0];
+          subline.textContent = views[view][1];
+          content.classList.remove('is-changing');
+        }, reduced.matches ? 0 : 190);
+        // A host application can connect this event to a real route or search page.
+        window.dispatchEvent(new CustomEvent('library:navigate', { detail: { view } }));
+      }
+
+      nav.addEventListener('click', event => {
+        const button = event.target.closest('.nav-item');
+        if (button) select(button.dataset.view);
+      });
+      nav.addEventListener('keydown', event => {
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const index = buttons.indexOf(document.activeElement);
+        if (index < 0) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 :
+          Math.max(0, Math.min(buttons.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
+        buttons[next].focus();
+        buttons[next].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
+      document.getElementById('back').addEventListener('click', () => {
+        window.location.href = 'library-management-preview.html';
+      });
+
+      const time = document.getElementById('time');
+      const date = document.getElementById('date');
+      const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      function updateClock() {
+        const now = new Date();
+        time.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        date.textContent = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}  ${days[now.getDay()]}`;
+      }
+      updateClock();
+      setInterval(updateClock, 30_000);
+      window.libraryPrototype = { select, get activeView() { return active; } };
+    })();
+  </script>
+
+  <script type="module">
+    // One-file prototype: Three.js is loaded as an ES module from a public CDN.
+    const root = document.documentElement;
+    const visual = document.getElementById('visual');
+    const rail = document.querySelector('.rail');
+    if (root.classList.contains('library-entry')) rail.inert = true;
+    const releaseEntryOnFailure = () => {
+      if (!root.classList.contains('library-entry')) return;
+      root.classList.add('entry-ready', 'entry-ui-visible');
+      rail.inert = false;
+      window.setTimeout(() => root.classList.remove('library-entry', 'entry-ready', 'entry-ui-visible'), 700);
+    };
+    let THREE;
+    try {
+      THREE = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+    } catch (error) {
+      console.error('Three.js could not load:', error);
+      visual.classList.add('no-webgl');
+      releaseEntryOnFailure();
+    }
+    if (THREE) {
+      try { startParticleGuide(THREE); }
+      catch (error) {
+        console.error('Particle guide unavailable:', error);
+        visual.classList.add('no-webgl');
+        releaseEntryOnFailure();
+      }
+    }
+
+    function startParticleGuide(THREE) {
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const entering = root.classList.contains('library-entry');
+      const libraryEntryTiming = { particle: 1100, uiDelay: 260 };
+      const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
+      renderer.setClearColor(0x000000, 0);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+      visual.prepend(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.OrthographicCamera(-7, 7, 5, -5, .1, 100);
+      camera.position.set(0, 3.8, 16);
+      camera.lookAt(0, 0, 0);
+      const guide = new THREE.Group();
+      scene.add(guide);
+
+      // Repeatable particle layout: each point has a fixed geometric home, phase and shade.
+      let seed = 32687;
+      const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
+      const points = [];
+      const add = (x, y, z, shade, alpha, drift) => {
+        points.push(x, y, z, shade, alpha, drift, random() * 6.28318);
+      };
+      const TAU = Math.PI * 2;
+      const variation = amount => (random() - .5) * amount;
+
+      // Full, featureless sphere. Front and back particles produce volume without a side-lit face.
+      for (let i = 0; i < 43000; i++) {
+        const v = random() * 2 - 1;
+        const a = random() * TAU;
+        const r = 1.58 + variation(.035);
+        const s = Math.sqrt(1 - v * v);
+        const x = r * s * Math.cos(a);
+        const z = r * s * Math.sin(a);
+        const front = .72 + .28 * Math.max(0, z / r);
+        add(x, 2.18 + r * v, z, (.64 + random() * .34) * front, .28 + random() * .48, .020);
+      }
+      // A sparse inner volume softens the sphere's silhouette and avoids a hollow wire shell.
+      for (let i = 0; i < 7000; i++) {
+        const v = random() * 2 - 1, a = random() * TAU;
+        const r = 1.56 * Math.cbrt(random()) * .95;
+        const s = Math.sqrt(1 - v * v);
+        add(r * s * Math.cos(a), 2.18 + r * v, r * s * Math.sin(a), .42 + random() * .28, .16 + random() * .22, .025);
+      }
+
+      // Upper half of a 3D ellipsoid. Its pole sits inside the head; the counter hides its equator.
+      const bodyBaseY = -1.58;
+      const bodyRadiusX = 2.24;
+      const bodyRadiusY = 2.52;
+      const bodyRadiusZ = 1.21;
+      for (let i = 0; i < 31500; i++) {
+        // Uniform height sampling avoids a particle pile-up at the upper pole.
+        const height = random();
+        const ring = Math.sqrt(1 - height * height);
+        const a = random() * TAU;
+        const x = bodyRadiusX * ring * Math.cos(a) + variation(.018);
+        const y = bodyBaseY + bodyRadiusY * height + variation(.018);
+        const z = bodyRadiusZ * ring * Math.sin(a) + variation(.018);
+        // The head hides the center of the overlapping dome; keep the shoulder arc visible.
+        let visibility = 1;
+        if (y > .60) {
+          const headOutline = Math.sqrt(Math.max(0, 1.58 ** 2 - (y - 2.18) ** 2));
+          const edge = Math.max(0, Math.min(1, (Math.abs(x) - headOutline + .04) / .18));
+          visibility = edge * edge * (3 - 2 * edge);
+        }
+        add(x, y, z, .53 + random() * .38, (.25 + random() * .38) * visibility, .025);
+      }
+
+      // Counter top: an elliptical perspective rim and a quiet, dark surface.
+      const counterY = -1.58;
+      for (let i = 0; i < 18000; i++) {
+        const a = random() * TAU;
+        const depth = random();
+        const radial = random() < .65 ? .975 + variation(.035) : Math.sqrt(random()) * .96;
+        const x = 4.46 * radial * Math.cos(a);
+        const z = 1.13 * radial * Math.sin(a);
+        const edge = radial > .94;
+        const shade = edge ? .70 + random() * .3 : .20 + random() * .26;
+        const alpha = edge ? .37 + random() * .44 : .10 + depth * .17;
+        add(x, counterY + variation(.018), z, shade, alpha, .013);
+      }
+      // The front half of the cylinder is a deep, dark particulate plane.
+      for (let i = 0; i < 61000; i++) {
+        const a = random() * Math.PI;
+        const t = random();
+        const y = counterY - t * 2.75;
+        const front = Math.sin(a);
+        const fade = 1 - .55 * t;
+        add(4.46 * Math.cos(a) + variation(.025), y,
+          1.13 * front + variation(.025),
+          (.40 + random() * .46) * fade,
+          (.22 + random() * .34) * fade,
+          .018);
+      }
+      // Loose edge grains make the assembled form feel porous, not solid.
+      for (let i = 0; i < 17000; i++) {
+        const a = random() * TAU;
+        const r = 1.65 + random() * .55;
+        const y = 2.18 + (random() * 2 - 1) * 1.87;
+        if (random() < .58) add(r * Math.cos(a), y, r * Math.sin(a), .21 + random() * .21, .09 + random() * .16, .05);
+        else add((random() * 2 - 1) * 5.1, -4.05 + random() * .66,
+          (random() * 2 - 1) * 1.45, .22 + random() * .20, .09 + random() * .13, .048);
+      }
+
+      const count = points.length / 7;
+      const position = new Float32Array(count * 3);
+      const attrs = new Float32Array(count * 4);
+      for (let i = 0; i < count; i++) {
+        const p = i * 7, q = i * 3, a = i * 4;
+        position[q] = points[p]; position[q + 1] = points[p + 1]; position[q + 2] = points[p + 2];
+        attrs[a] = points[p + 3]; attrs[a + 1] = points[p + 4]; attrs[a + 2] = points[p + 5]; attrs[a + 3] = points[p + 6];
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+      geometry.setAttribute('aData', new THREE.BufferAttribute(attrs, 4));
+      // aData: shade, opacity, drift amplitude, phase. Motion is computed on the GPU.
+      const material = new THREE.ShaderMaterial({
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uMotion: { value: reduced.matches ? 0 : 1 },
+          uPointer: { value: new THREE.Vector2(100, 100) },
+          uPointerStrength: { value: 0 },
+          uPixelRatio: { value: renderer.getPixelRatio() },
+          uEntrance: { value: entering && !reduced.matches ? 0 : 1 }
+        },
+        vertexShader: `
+          attribute vec4 aData;
+          uniform float uTime, uMotion, uPointerStrength, uPixelRatio, uEntrance;
+          uniform vec2 uPointer;
+          varying float vShade, vOpacity;
+          void main() {
+            vec3 p = position;
+            float phase = aData.w;
+            float amp = aData.z * uMotion * mix(1.45, 1., uEntrance);
+            // Independent, continuous 3D paths stay close to each particle's home.
+            p.x += amp * (sin(uTime * .58 + phase + position.y * 1.9) + .42 * sin(uTime * .31 + position.z * 3.4 + phase * 2.2));
+            p.y += amp * (cos(uTime * .48 + phase * 1.6 + position.x * 1.4) + .30 * sin(uTime * .26 + position.z * 2.3));
+            p.z += amp * sin(uTime * .39 + phase * 2.1 + position.x * 2.1);
+            float settling = (1. - uEntrance) * .055;
+            p += settling * vec3(sin(phase * 3.1 + position.y), cos(phase * 2.7 + position.x), sin(phase * 2.3));
+            vec2 delta = p.xy - uPointer;
+            float influence = exp(-dot(delta, delta) * .42) * uPointerStrength * uMotion;
+            p.xy += normalize(delta + vec2(.0001)) * influence * .055;
+            vShade = aData.x;
+            vOpacity = aData.y * mix(.10, 1., uEntrance);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+            gl_PointSize = min(1.65, uPixelRatio * (0.72 + .54 * fract(phase * 17.1)));
+          }
+        `,
+        fragmentShader: `
+          varying float vShade, vOpacity;
+          void main() {
+            vec2 c = gl_PointCoord - .5;
+            if (dot(c,c) > .24) discard;
+            float edge = 1.0 - smoothstep(.06, .24, dot(c,c));
+            gl_FragColor = vec4(vec3(vShade), vOpacity * edge);
+          }
+        `
+      });
+      const cloud = new THREE.Points(geometry, material);
+      cloud.frustumCulled = false;
+      guide.add(cloud);
+
+      const pointerTarget = new THREE.Vector2(100, 100);
+      const pointerNow = new THREE.Vector2(100, 100);
+      let pointerStrength = 0;
+      let strengthTarget = 0;
+      let frame = 0;
+      let last = 0;
+      let elapsed = 0;
+      let entrance = entering && !reduced.matches ? 0 : 1;
+      let entryStartedAt = 0;
+      let entryUiShown = false;
+      let entryDone = !entering;
+
+      function finishEntry() {
+        if (entryDone) return;
+        entryDone = true;
+        entrance = 1;
+        material.uniforms.uEntrance.value = 1;
+        root.classList.add('entry-ui-visible');
+        rail.inert = false;
+        root.classList.remove('library-entry', 'entry-ready', 'entry-ui-visible');
+      }
+
+      function resize() {
+        const w = visual.clientWidth, h = visual.clientHeight;
+        if (!w || !h) return;
+        renderer.setSize(w, h, false);
+        const mobile = window.innerWidth <= 740;
+        const worldHeight = mobile ? 9.6 : 9.35;
+        const ratio = w / h;
+        camera.top = worldHeight / 2;
+        camera.bottom = -worldHeight / 2;
+        camera.left = -worldHeight * ratio / 2;
+        camera.right = worldHeight * ratio / 2;
+        camera.updateProjectionMatrix();
+        const fit = Math.min(1, (worldHeight * ratio) / 10.3);
+        guide.scale.setScalar(mobile ? Math.min(fit, .83) : fit);
+        guide.position.x = mobile ? .05 : .32;
+        guide.position.y = mobile ? -.50 : -.05;
+        material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+        renderer.render(scene, camera);
+      }
+
+      visual.addEventListener('pointermove', event => {
+        const rect = visual.getBoundingClientRect();
+        const nx = (event.clientX - rect.left) / rect.width;
+        const ny = (event.clientY - rect.top) / rect.height;
+        const v = new THREE.Vector3(nx * 2 - 1, 1 - ny * 2, 0).unproject(camera);
+        pointerTarget.set((v.x - guide.position.x) / guide.scale.x, (v.y - guide.position.y) / guide.scale.y);
+        strengthTarget = 1;
+      }, { passive: true });
+      visual.addEventListener('pointerleave', () => { strengthTarget = 0; }, { passive: true });
+      reduced.addEventListener('change', () => {
+        material.uniforms.uMotion.value = reduced.matches ? 0 : 1;
+        if (reduced.matches) { finishEntry(); entrance = 1; material.uniforms.uEntrance.value = 1; renderer.render(scene, camera); }
+        else if (!document.hidden) requestFrame();
+      });
+      const observer = new ResizeObserver(resize);
+      observer.observe(visual);
+      resize();
+      if (entering) {
+        entryStartedAt = performance.now();
+        root.classList.add('entry-ready');
+        if (reduced.matches) {
+          renderer.render(scene, camera);
+          finishEntry();
+        }
+      }
+
+      function requestFrame() { if (!frame) frame = requestAnimationFrame(tick); }
+      function tick(now) {
+        frame = 0;
+        if (document.hidden || reduced.matches) return;
+        const delta = Math.min(.05, (now - (last || now)) / 1000);
+        last = now;
+        elapsed += delta;
+        pointerNow.lerp(pointerTarget, .045);
+        pointerStrength += (strengthTarget - pointerStrength) * .035;
+        if (!entryDone) {
+          const progress = Math.max(0, Math.min(1, (now - entryStartedAt) / libraryEntryTiming.particle));
+          entrance = progress * progress * (3 - 2 * progress);
+          if (!entryUiShown && now - entryStartedAt >= libraryEntryTiming.uiDelay) {
+            entryUiShown = true;
+            root.classList.add('entry-ui-visible');
+          }
+        }
+        material.uniforms.uTime.value = elapsed;
+        material.uniforms.uPointer.value.copy(pointerNow);
+        material.uniforms.uPointerStrength.value = pointerStrength;
+        material.uniforms.uEntrance.value = entrance;
+        renderer.render(scene, camera);
+        if (!entryDone && now - entryStartedAt >= libraryEntryTiming.particle) finishEntry();
+        requestFrame();
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) { last = 0; requestFrame(); }
+      });
+      if (!reduced.matches) requestFrame();
+
+      // Shape targets can later be swapped without replacing the Points object.
+      window.libraryParticleGuide = {
+        particleCount: count,
+        morphTo(shapeName) { window.dispatchEvent(new CustomEvent('library:shape-request', { detail: { shapeName } })); },
+        returnToGuide() { this.morphTo('guide'); }
+      };
+    }
+  </script>
+</body>
+</html>
