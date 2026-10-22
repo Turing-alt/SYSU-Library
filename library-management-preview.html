@@ -65,6 +65,26 @@
       transition: transform 1.4s cubic-bezier(.2,.7,.15,1);
     }
 
+    .scene.transitioning .text-shelves,
+    .scene.transitioning .shelves {
+      transition: none;
+      transform-origin: 50% 50%;
+      will-change: transform, opacity;
+      z-index: 6;
+    }
+    .scene.transitioning .text-shelves { visibility: visible; }
+
+    .scene.transitioning .text-shelves,
+    .scene.transitioning .shelves {
+      transform: translate3d(var(--shift-x, 0px), var(--shift-y, 0px), 0) scale(var(--travel-scale, 1.015));
+    }
+
+    .scene.transitioning .text-shelves { opacity: 1; }
+    .scene.transitioning .shelves { opacity: .92; }
+
+    .scene.transitioning.shelves-passed .text-shelves,
+    .scene.transitioning.shelves-passed .shelves { visibility: hidden; }
+
     .scene.phase-build .shelves { visibility: visible; }
 
     .text-shelves .book-words {
@@ -88,6 +108,10 @@
     }
 
     .scene.phase-build.has-pointer .text-shelves { visibility: visible; }
+    .scene.login-ready.phase-build .shelves,
+    .scene.login-ready.phase-build .text-shelves { visibility: hidden; }
+    .scene.transitioning.shelves-passed.phase-build .shelves,
+    .scene.transitioning.shelves-passed.phase-build.has-pointer .text-shelves { visibility: hidden; }
 
     @keyframes words-appear { to { opacity: var(--word-opacity, .58); } }
 
@@ -141,7 +165,7 @@
     }
     @keyframes reveal-rails { to { transform: scaleX(1); } }
 
-    .door-void {
+    .door-shadow {
       position: absolute;
       z-index: 3;
       left: 50%;
@@ -149,13 +173,13 @@
       width: 0;
       height: 100%;
       transform: translateX(-50%);
-      background: #020304;
+      background: transparent;
       box-shadow: 0 0 0 rgba(0,0,0,0);
       transition: width 1.25s cubic-bezier(.72,0,.22,1), box-shadow 1.1s ease;
       pointer-events: none;
     }
 
-    .scene.phase-door-open .door-void { width: 55vw; box-shadow: 0 0 90px 34px rgba(0,0,0,.9); }
+    .scene.phase-door-open .door-shadow { width: 55vw; box-shadow: 0 0 90px 34px rgba(0,0,0,.9); }
 
     .focal-point, .door-seam {
       position: absolute;
@@ -212,6 +236,18 @@
     .platform path { fill: none; stroke: rgba(225,239,241,.64); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(177,226,232,.32)); }
     .platform .platform-line { stroke-dasharray: 1; stroke-dashoffset: 1; stroke-opacity: 0; }
     .scene.phase-platform .platform .platform-line { animation: draw 1.45s cubic-bezier(.5,0,.25,1) var(--platform-delay,0s) forwards; }
+    .platform-travel { visibility: hidden; filter: drop-shadow(0 0 4px rgba(177,226,232,.32)); }
+    .platform .travel-line { filter: none; }
+    .scene.transitioning .platform-ribs,
+    .scene.returning .platform-ribs { visibility: hidden; }
+    .scene.transitioning .platform-travel,
+    .scene.returning .platform-travel { visibility: visible; }
+
+    .scene.transitioning .platform,
+    .scene.returning .platform {
+      opacity: var(--platform-opacity, 1);
+      transition: none;
+    }
 
     .shelf-fade {
       position: absolute;
@@ -272,6 +308,24 @@
 
     .scene.ready .lamp { opacity: 1; }
 
+    .scene.login-ready { background: #030405; }
+
+    .scene.login-ready .text-shelves,
+    .scene.login-ready .shelves,
+    .scene.login-ready .shelf-fade,
+    .scene.login-ready .vignette,
+    .scene.login-ready .particles,
+    .scene.login-ready .lamp,
+    .scene.login-ready .door-shadow,
+    .scene.login-ready .focal-point,
+    .scene.login-ready .door-seam,
+    .scene.login-ready .platform,
+    .scene.login-ready .light-thread,
+    .scene.login-ready .grain,
+    .scene.login-ready .content {
+      visibility: hidden;
+    }
+
     .content {
       position: absolute;
       z-index: 5;
@@ -285,6 +339,221 @@
     }
 
     .scene.ready .content { opacity: 1; transform: translate(-50%, 0); }
+
+    .page-title {
+      transform: translate3d(0, var(--title-y, 0), 0) scale(var(--title-scale, 1));
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+
+    .scene.transitioning .content { opacity: 1; }
+    .scene.transitioning .roles,
+    .scene.transitioning .status {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease;
+    }
+
+    .light-thread {
+      position: absolute;
+      z-index: 4;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .light-thread path {
+      fill: none;
+      stroke: rgba(218,239,241,.56);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+      filter: drop-shadow(0 0 3px rgba(177,226,232,.24));
+    }
+    .scene.transitioning .light-thread { opacity: var(--thread-opacity, 0); }
+
+    .scene.transitioning .particles { opacity: var(--ambient-opacity, 0); }
+    .scene.transitioning .lamp { opacity: var(--lamp-opacity, 0); }
+    .scene.transitioning .door-seam { opacity: var(--seam-opacity, 0); }
+    .scene.transitioning .door-shadow {
+      opacity: var(--door-opacity, 1);
+      transform: scale(var(--camera-scale, 1.015));
+      transform-origin: 50% 50%;
+      transition: none;
+    }
+
+    .scene.transitioning .focal-point {
+      opacity: var(--light-opacity, 0);
+      transform: translate(-50%, calc(-50% + var(--light-y, 0px))) scale(var(--light-scale, 1));
+      animation: none;
+      transition: none;
+      will-change: transform, opacity;
+    }
+
+    .login-screen {
+      position: absolute;
+      z-index: 8;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      opacity: var(--login-opacity, 0);
+      visibility: hidden;
+      pointer-events: none;
+      transform: scale(var(--login-scale, .9));
+      transform-origin: 50% 50%;
+      transition: none;
+      will-change: transform, opacity;
+    }
+
+    .scene.login-ready .login-screen {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: scale(1);
+      will-change: auto;
+    }
+
+    .login-form {
+      width: min(360px, 78vw);
+      font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    }
+
+    .login-field {
+      margin: 0 0 30px;
+    }
+
+    .login-field label {
+      display: block;
+      margin-bottom: 9px;
+      color: rgba(225,229,231,.67);
+      font-size: 13px;
+      letter-spacing: .08em;
+      transition: color .16s ease;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      min-height: 42px;
+      border-bottom: 1px solid rgba(197,208,214,.27);
+      transition: border-color .16s ease;
+    }
+
+    .login-field:hover .input-row { border-color: rgba(207,221,225,.5); }
+    .login-field:focus-within .input-row { border-color: rgba(226,237,239,.82); }
+    .login-field:hover label,
+    .login-field:focus-within label { color: rgba(239,243,244,.9); }
+    .login-field.invalid .input-row { border-color: rgba(154,89,89,.75); }
+
+    .input-row input {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      height: 41px;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: rgba(241,243,243,.94);
+      font: 15px/1.4 "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      letter-spacing: .025em;
+      caret-color: #e5edef;
+    }
+
+    .input-row input::placeholder { color: rgba(197,203,206,.36); }
+    .input-row input:focus-visible { outline: none; }
+
+    .password-toggle {
+      display: grid;
+      width: 28px;
+      height: 32px;
+      margin-right: -4px;
+      place-items: center;
+      border: 0;
+      background: transparent;
+      color: rgba(208,218,221,.48);
+      cursor: pointer;
+      transition: color .16s ease;
+    }
+    .password-toggle:hover,
+    .password-toggle:focus-visible { color: rgba(237,244,245,.9); outline: none; }
+    .password-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.15; }
+
+    .login-submit {
+      width: 100%;
+      height: 44px;
+      margin-top: 5px;
+      border: 1px solid rgba(245,248,248,.54);
+      border-radius: 3px;
+      background: #d8ddde;
+      color: #171a1b;
+      font: 500 14px/1 "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      letter-spacing: .08em;
+      cursor: pointer;
+      transition: background-color .17s ease, box-shadow .17s ease, filter .15s ease;
+    }
+    .login-submit:hover:not(:disabled) {
+      background: #e4e8e9;
+      box-shadow: 0 0 10px rgba(212,233,237,.12);
+    }
+    .login-submit:active:not(:disabled) { filter: brightness(.93); }
+    .login-submit:focus-visible,
+    .login-back:focus-visible { outline: 1px solid rgba(218,235,238,.8); outline-offset: 4px; }
+    .login-submit:disabled { cursor: wait; }
+
+    .login-error {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      min-height: 40px;
+      margin: 10px 0 0;
+      color: rgba(174,112,112,.86);
+      font: 12px/1.7 "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      text-align: center;
+      opacity: 0;
+      transition: opacity .15s ease;
+    }
+    .login-error.show { opacity: 1; }
+
+    .login-back {
+      position: absolute;
+      top: 30px;
+      left: 34px;
+      padding: 8px 4px;
+      border: 0;
+      background: transparent;
+      color: rgba(213,220,221,.48);
+      font: 13px/1 "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      letter-spacing: .06em;
+      cursor: pointer;
+      transition: color .16s ease;
+    }
+    .login-back:hover { color: rgba(242,246,246,.9); }
+
+    .scene.transitioning .login-screen { visibility: visible; }
+    .scene.returning .login-screen {
+      opacity: 0;
+      visibility: visible;
+      pointer-events: none;
+      transform: scale(.97);
+      transition: opacity .22s ease, transform .22s ease;
+    }
+    .scene.returning .login-back { opacity: 0; }
+    .password-toggle .eye-slash { opacity: .7; transition: opacity .15s ease; }
+    .password-toggle[aria-pressed="true"] .eye-slash { opacity: 0; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
 
     h1 {
       margin: 0;
@@ -369,6 +638,8 @@
       .roles { gap: 36px; margin-top: 38px; }
       .role { font-size: 16px; }
       .lamp { background: radial-gradient(ellipse 145px 145px at var(--pointer-x) var(--pointer-y), rgba(128,195,205,.1), rgba(193,204,213,.04) 44%, transparent 100%), radial-gradient(ellipse 35px 35px at var(--pointer-x) var(--pointer-y), rgba(255,218,162,.13), transparent 100%); }
+      .login-back { top: 20px; left: 22px; }
+      .login-form { width: min(360px, 84vw); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -380,6 +651,12 @@
   <main class="scene" id="scene" aria-label="图书管理系统首屏预览">
     <svg class="text-shelves" id="text-shelves" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs id="text-paths">
+        <clipPath id="leftTextWallClip" clipPathUnits="userSpaceOnUse">
+          <rect id="leftTextWallClipRect" x="0" y="-500" width="800" height="1900" />
+        </clipPath>
+        <clipPath id="rightTextWallClip" clipPathUnits="userSpaceOnUse">
+          <rect id="rightTextWallClipRect" x="800" y="-500" width="800" height="1900" />
+        </clipPath>
         <radialGradient id="textRevealGradient">
           <stop offset="0%" stop-color="#fff" />
           <stop offset="58%" stop-color="#fff" />
@@ -392,13 +669,20 @@
         </mask>
       </defs>
       <g id="text-reveal-content" mask="url(#textRevealMask)">
-        <g id="left-book-words"></g>
-        <g id="right-book-words"></g>
-        <g id="shelf-rail-words"></g>
+        <g id="left-book-words" clip-path="url(#leftTextWallClip)"></g>
+        <g id="right-book-words" clip-path="url(#rightTextWallClip)"></g>
+        <g id="left-shelf-rail-words" clip-path="url(#leftTextWallClip)"></g>
+        <g id="right-shelf-rail-words" clip-path="url(#rightTextWallClip)"></g>
       </g>
     </svg>
     <svg class="shelves" id="shelves" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
+        <clipPath id="leftShelfWallClip" clipPathUnits="userSpaceOnUse">
+          <rect id="leftShelfWallClipRect" x="0" y="-500" width="800" height="1900" />
+        </clipPath>
+        <clipPath id="rightShelfWallClip" clipPathUnits="userSpaceOnUse">
+          <rect id="rightShelfWallClipRect" x="800" y="-500" width="800" height="1900" />
+        </clipPath>
         <radialGradient id="wireframeHoleGradient">
           <stop offset="0%" stop-color="#000" />
           <stop offset="58%" stop-color="#000" />
@@ -426,10 +710,14 @@
         </clipPath>
       </defs>
       <g mask="url(#wireframeHoleMask)">
-        <path class="shelf-surface" d="M0 -450 L800 260 L800 640 L0 1350 Z" />
-        <path class="shelf-surface right-surface" d="M0 -450 L800 260 L800 640 L0 1350 Z" transform="translate(1600 0) scale(-1 1)" />
-        <g id="left-racks" class="drawn"></g>
-        <g id="right-racks" class="drawn" transform="translate(1600 0) scale(-1 1)"></g>
+        <g id="left-building" clip-path="url(#leftShelfWallClip)">
+          <path class="shelf-surface" d="M0 -450 L800 260 L800 640 L0 1350 Z" />
+          <g id="left-racks" class="drawn"></g>
+        </g>
+        <g id="right-building" clip-path="url(#rightShelfWallClip)">
+          <path class="shelf-surface right-surface" d="M0 -450 L800 260 L800 640 L0 1350 Z" transform="translate(1600 0) scale(-1 1)" />
+          <g id="right-racks" class="drawn" transform="translate(1600 0) scale(-1 1)"></g>
+        </g>
       </g>
     </svg>
 
@@ -437,21 +725,50 @@
     <div class="vignette" aria-hidden="true"></div>
     <div class="particles" aria-hidden="true"></div>
     <div class="lamp" aria-hidden="true"></div>
-    <div class="door-void" aria-hidden="true"></div>
+    <div class="door-shadow" aria-hidden="true"></div>
     <span class="focal-point" aria-hidden="true"></span>
     <span class="door-seam left" aria-hidden="true"></span>
     <span class="door-seam right" aria-hidden="true"></span>
     <svg class="platform" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
-      <g id="platform-ribs"></g>
+      <g class="platform-ribs" id="platform-ribs"></g>
+      <g class="platform-travel" id="platform-travel"></g>
     </svg>
 
     <section class="content" aria-labelledby="page-title">
-      <h1 id="page-title">图书管理系统</h1>
+      <h1 class="page-title" id="page-title">图书管理系统</h1>
       <nav class="roles" aria-label="选择身份">
         <button class="role" type="button" data-role="学生">学生</button>
         <button class="role" type="button" data-role="管理员">管理员</button>
       </nav>
       <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <svg class="light-thread" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+      <path id="light-thread-path" d="M800 450 L800 690" pathLength="1" />
+    </svg>
+
+    <section class="login-screen" id="login-screen" aria-label="登录">
+      <button class="login-back" id="login-back" type="button">返回</button>
+      <form class="login-form" id="login-form" novalidate>
+        <p class="sr-only" id="login-context"></p>
+        <div class="login-field" id="account-field">
+          <label for="login-account">账号</label>
+          <div class="input-row">
+            <input id="login-account" name="account" type="text" placeholder="请输入账号" autocomplete="username" required aria-describedby="login-error">
+          </div>
+        </div>
+        <div class="login-field" id="password-field">
+          <label for="login-password">密码</label>
+          <div class="input-row">
+            <input id="login-password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required aria-describedby="login-error">
+            <button class="password-toggle" id="password-toggle" type="button" aria-label="显示密码" aria-pressed="false">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.2-3.5 6.5-3.5S14.5 8 14.5 8 12.3 11.5 8 11.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="1.7"/><path class="eye-slash" d="M3 13 13 3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="login-submit" id="login-submit" type="submit">登录</button>
+        <p class="login-error" id="login-error" role="status" aria-live="polite"></p>
+      </form>
     </section>
 
     <div class="grain" aria-hidden="true"></div>
@@ -461,9 +778,23 @@
     (() => {
       const scene = document.querySelector('#scene');
       const svg = document.querySelector('#shelves');
+      const textSvg = document.querySelector('#text-shelves');
       const wireframeHoleCircle = document.querySelector('#wireframeHoleCircle');
       const textRevealCircle = document.querySelector('#textRevealCircle');
       const status = document.querySelector('#status');
+      const roles = [...document.querySelectorAll('[data-role]')];
+      const lightThread = document.querySelector('#light-thread-path');
+      const loginScreen = document.querySelector('#login-screen');
+      const loginForm = document.querySelector('#login-form');
+      const loginContext = document.querySelector('#login-context');
+      const loginAccount = document.querySelector('#login-account');
+      const loginPassword = document.querySelector('#login-password');
+      const accountField = document.querySelector('#account-field');
+      const passwordField = document.querySelector('#password-field');
+      const loginError = document.querySelector('#login-error');
+      const loginSubmit = document.querySelector('#login-submit');
+      const passwordToggle = document.querySelector('#password-toggle');
+      const loginBack = document.querySelector('#login-back');
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let width = window.innerWidth;
       let height = window.innerHeight;
@@ -474,11 +805,17 @@
       const svgNS = 'http://www.w3.org/2000/svg';
       const leftWall = document.querySelector('#left-racks');
       const rightWall = document.querySelector('#right-racks');
+      const leftWallClipRect = document.querySelector('#leftShelfWallClipRect');
+      const rightWallClipRect = document.querySelector('#rightShelfWallClipRect');
+      const leftTextClipRect = document.querySelector('#leftTextWallClipRect');
+      const rightTextClipRect = document.querySelector('#rightTextWallClipRect');
       const leftBookWords = document.querySelector('#left-book-words');
       const rightBookWords = document.querySelector('#right-book-words');
       const textPaths = document.querySelector('#text-paths');
-      const shelfRailWords = document.querySelector('#shelf-rail-words');
+      const leftShelfRailWords = document.querySelector('#left-shelf-rail-words');
+      const rightShelfRailWords = document.querySelector('#right-shelf-rail-words');
       const platformRibs = document.querySelector('#platform-ribs');
+      const platformTravel = document.querySelector('#platform-travel');
       const farX = 800;
       const depthStops = [0, 160, 300, 430, 550, 650, 730, 800];
       const topAt = (x) => -450 + 710 * Math.pow(x / farX, .88);
@@ -516,7 +853,7 @@
         parent.appendChild(text);
       };
 
-      const addRailWords = (d, length, phrase, id, opacity = .58) => {
+      const addRailWords = (parent, d, length, phrase, id, opacity = .58) => {
         const path = document.createElementNS(svgNS, 'path');
         path.setAttribute('id', id);
         path.setAttribute('d', d);
@@ -537,7 +874,7 @@
         const repeats = Math.ceil(length / ([...phrase].length * 8.5 * .92));
         textPath.textContent = `${phrase}　`.repeat(repeats);
         text.appendChild(textPath);
-        shelfRailWords.appendChild(text);
+        parent.appendChild(text);
       };
 
       const addRackPath = (parent, d, className, opacity = 1, depth = 0) => {
@@ -608,9 +945,9 @@
         const phrase = bookPhrases[(index + 2) % bookPhrases.length];
         const leftLength = Math.hypot(farX, farY - nearY);
         const rightLength = Math.hypot(farX, farY - nearY);
-        addRailWords(`M0 ${nearY.toFixed(2)} L${farX} ${farY.toFixed(2)}`,
+        addRailWords(leftShelfRailWords, `M0 ${nearY.toFixed(2)} L${farX} ${farY.toFixed(2)}`,
           leftLength, phrase, `rail-left-${index}`, index === 3 ? .72 : .56);
-        addRailWords(`M${farX} ${farY.toFixed(2)} L${farX * 2} ${nearY.toFixed(2)}`,
+        addRailWords(rightShelfRailWords, `M${farX} ${farY.toFixed(2)} L${farX * 2} ${nearY.toFixed(2)}`,
           rightLength, phrase, `rail-right-${index}`, index === 3 ? .72 : .56);
       });
 
@@ -638,9 +975,77 @@
         platformRibs.appendChild(path);
       };
 
+      // The opening frame keeps its original line drawing. Travel uses finite pieces of the same rails in world depth.
+      const road = {
+        vanishingY: 487.5,
+        verticalFocal: 810,
+        lateralFocal: 3600,
+        nearPlane: 810 / (900 - 487.5),
+        farPlane: 12,
+        segmentLength: 10,
+        segmentStep: 10.4,
+        poolSize: 4,
+        travelDistance: 30
+      };
+      const travelLanes = [];
+      const addTravelLane = (lateral, folded) => {
+        const segments = Array.from({ length: road.poolSize }, (_, index) => {
+          const nearZ = index === 0
+            ? (folded ? road.nearPlane : 4)
+            : 12.4 + (index - 1) * road.segmentStep;
+          const path = document.createElementNS(svgNS, 'path');
+          path.setAttribute('class', 'travel-line');
+          platformTravel.appendChild(path);
+          return { path, nearZ, farZ: index === 0 ? 12 : nearZ + road.segmentLength, first: index === 0 };
+        });
+        travelLanes.push({ lateral, folded, segments });
+      };
+
+      const projectRoadPoint = (lateral, depth, folded) => {
+        const spread = road.lateralFocal / depth;
+        const x = 800 + lateral * (folded ? Math.min(spread, 900) : spread);
+        const y = road.vanishingY + road.verticalFocal / depth;
+        return `${x.toFixed(2)} ${y.toFixed(2)}`;
+      };
+
+      const updateTravelRoad = (progress) => {
+        const cameraZ = road.travelDistance * progress;
+        const open = Math.max(0, Math.min(1, progress / .35));
+        const farPlane = road.farPlane + 18 * open * open * (3 - 2 * open);
+        const cycleSpan = road.poolSize * road.segmentStep;
+        const firstRecycledNear = 12.4 + (road.poolSize - 1) * road.segmentStep;
+
+        travelLanes.forEach(({ lateral, folded, segments }) => {
+          segments.forEach((segment) => {
+            // Reuse a piece only after its far end passes the near plane. The calculation is reversible on return.
+            const cycle = Math.max(0, Math.floor((cameraZ + road.nearPlane - segment.farZ) / cycleSpan) + 1);
+            const worldNear = cycle === 0 ? segment.nearZ : segment.first
+              ? firstRecycledNear + (cycle - 1) * cycleSpan
+              : segment.nearZ + cycle * cycleSpan;
+            const worldFar = cycle === 0 ? segment.farZ : segment.first
+              ? worldNear + road.segmentLength
+              : segment.farZ + cycle * cycleSpan;
+            const near = Math.max(road.nearPlane, worldNear - cameraZ);
+            const far = Math.min(farPlane, worldFar - cameraZ);
+            if (near >= far) {
+              segment.path.setAttribute('d', '');
+              return;
+            }
+
+            const points = [projectRoadPoint(lateral, far, folded)];
+            if (folded && near < 4 && far > 4) points.push(projectRoadPoint(lateral, 4, true));
+            points.push(projectRoadPoint(lateral, near, folded));
+            segment.path.setAttribute('d', `M${points.join(' L')}`);
+            segment.path.setAttribute('opacity', Math.min(1, (farPlane - near) / 2.4).toFixed(2));
+          });
+        });
+      };
+
       for (let index = 0; index < ribCount; index += 1) {
         const t = (index / (ribCount - 1)) * 2 - 1;
-        addPlatformRib(t, index, Math.abs(t) <= .25);
+        const folded = Math.abs(t) <= .25;
+        addPlatformRib(t, index, folded);
+        addTravelLane(t, folded);
       }
 
       // Add interleaved folded rails only in the center; keep the outer straight rays unchanged.
@@ -649,6 +1054,7 @@
         const t = ((index + .5) / (ribCount - 1)) * 2 - 1;
         if (Math.abs(t) < .25) {
           addPlatformRib(t, ribCount + extraFoldIndex, true);
+          addTravelLane(t, true);
           extraFoldIndex += 1;
         }
       }
@@ -656,11 +1062,282 @@
       // Normalize every path so the SVG's line-draw animation runs from start to end.
       document.querySelectorAll('.shelves .drawn path, .platform .platform-line').forEach((path) => path.setAttribute('pathLength', '1'));
 
-      // Assemble the aisle first, ignite its vanishing point, then open the black portal.
+      // Assemble the aisle first, ignite its vanishing point, then open the architectural gap.
       const timeline = reducedMotion
         ? [[0, 'phase-build'], [0, 'phase-point'], [0, 'phase-door-grow'], [0, 'phase-door-open'], [0, 'phase-platform'], [30, 'ready']]
         : [[30, 'phase-build'], [3200, 'phase-point'], [3800, 'phase-door-grow'], [4600, 'phase-door-open'], [5650, 'phase-platform'], [5800, 'ready']];
-      timeline.forEach(([delay, phase]) => window.setTimeout(() => scene.classList.add(phase), delay));
+      let doorOpenStartedAt = null;
+      roles.forEach((role) => { role.disabled = true; });
+      timeline.forEach(([delay, phase]) => window.setTimeout(() => {
+        if (phase === 'phase-door-open') {
+          doorOpenStartedAt = performance.now();
+          setBuildingOpening(reducedMotion ? 1 : 0);
+        }
+        scene.classList.add(phase);
+        if (phase === 'ready') roles.forEach((role) => { role.disabled = false; });
+      }, delay));
+
+      let selectedRole = '';
+      let travelFrame = 0;
+      let submitToken = 0;
+      let busy = false;
+      let transitionPending = false;
+      let currentDoorOpening = 0;
+      loginScreen.inert = true;
+
+      const clamp01 = (value) => Math.max(0, Math.min(1, value));
+      const smoothstep = (edge0, edge1, value) => {
+        const t = clamp01((value - edge0) / (edge1 - edge0));
+        return t * t * (3 - 2 * t);
+      };
+
+      const cubicBezier = (x1, y1, x2, y2, x) => {
+        const sample = (t, a, b) => {
+          const inverse = 1 - t;
+          return 3 * inverse * inverse * t * a + 3 * inverse * t * t * b + t * t * t;
+        };
+        let low = 0;
+        let high = 1;
+        let t = x;
+        for (let iteration = 0; iteration < 14; iteration += 1) {
+          t = (low + high) / 2;
+          if (sample(t, x1, x2) < x) low = t;
+          else high = t;
+        }
+        return sample(t, y1, y2);
+      };
+
+      const setBuildingOpening = (openingProgress) => {
+        currentDoorOpening = clamp01(openingProgress);
+        const horizontalScale = width <= 700 ? 1.38 : 1.05;
+        const verticalScale = width <= 700 ? 1.04 : 1.05;
+        const projectionScale = Math.max(
+          scene.clientWidth * horizontalScale / 1600,
+          scene.clientHeight * verticalScale / 900
+        ) * 1.015;
+        const pointerShiftX = (pointer.x / width - .5) * (reducedMotion ? 0 : -17);
+        const openingHalfWidth = Math.max(0, Math.min(800,
+          (scene.clientWidth * .275 * currentDoorOpening + pointerShiftX) / projectionScale
+        ));
+        const wallEdge = 800 - openingHalfWidth;
+        [leftWallClipRect, leftTextClipRect].forEach((rect) => {
+          rect.setAttribute('width', wallEdge.toFixed(2));
+        });
+        [rightWallClipRect, rightTextClipRect].forEach((rect) => {
+          rect.setAttribute('x', (1600 - wallEdge).toFixed(2));
+          rect.setAttribute('width', wallEdge.toFixed(2));
+        });
+      };
+
+      const setTravelFrame = (progress) => {
+        const p = clamp01(progress);
+        // The entrance walls sit closer to the lens, so their projected parallax grows faster than the distant title.
+        const shelfScale = 1.015 + 4.0 * Math.pow(p, 1.08);
+        const titleProgress = clamp01((p - .06) / .84);
+        const titleScale = 1 + 4.8 * Math.pow(titleProgress, 1.55);
+        const titleY = -window.innerHeight * 1.42 * Math.pow(titleProgress, 1.22);
+        const platformOpacity = 1 - smoothstep(.45, .88, p);
+        const lightProgress = clamp01(p / .20);
+        const lightOpacity = 1 - smoothstep(.16, .42, p);
+        const loginProgress = smoothstep(.62, 1, p);
+        const loginScale = .86 + .14 * loginProgress;
+        const rootStyle = scene.style;
+
+        svg.style.setProperty('--travel-scale', shelfScale.toFixed(3));
+        textSvg.style.setProperty('--travel-scale', shelfScale.toFixed(3));
+        rootStyle.setProperty('--camera-scale', shelfScale.toFixed(3));
+        rootStyle.setProperty('--title-scale', titleScale.toFixed(3));
+        rootStyle.setProperty('--title-y', `${titleY.toFixed(1)}px`);
+        rootStyle.setProperty('--platform-opacity', platformOpacity.toFixed(3));
+        rootStyle.setProperty('--ambient-opacity', (.28 * (1 - p)).toFixed(3));
+        rootStyle.setProperty('--lamp-opacity', (1 - p).toFixed(3));
+        rootStyle.setProperty('--seam-opacity', (1 - smoothstep(.02, .25, p)).toFixed(3));
+        rootStyle.setProperty('--door-opacity', (1 - smoothstep(0, .20, p)).toFixed(3));
+        rootStyle.setProperty('--thread-opacity', (lightOpacity * .9).toFixed(3));
+        rootStyle.setProperty('--light-opacity', lightOpacity.toFixed(3));
+        rootStyle.setProperty('--light-y', `${(lightProgress * height * 240 / 900).toFixed(1)}px`);
+        rootStyle.setProperty('--light-scale', (1 - .35 * lightProgress).toFixed(3));
+        rootStyle.setProperty('--login-scale', loginScale.toFixed(3));
+        rootStyle.setProperty('--login-opacity', loginProgress.toFixed(3));
+
+        const endpoint = 450 + 240 * lightProgress;
+        lightThread.setAttribute('d', `M800 450 L800 ${endpoint.toFixed(1)}`);
+        updateTravelRoad(p);
+        // Cull the finite entrance walls after both aperture edges have passed the viewport plus their glow margin.
+        const horizontalScale = width <= 700 ? 1.38 : 1.05;
+        const verticalScale = width <= 700 ? 1.04 : 1.05;
+        const baseProjectionScale = Math.max(
+          scene.clientWidth * horizontalScale / 1600,
+          scene.clientHeight * verticalScale / 900
+        );
+        const openingHalfWidth = 800 - Number(leftWallClipRect.getAttribute('width'));
+        const pointerShiftX = (pointer.x / width - .5) * (reducedMotion ? 0 : -17);
+        const projectedEdgeDistance = openingHalfWidth * baseProjectionScale * shelfScale;
+        const wallsArePastViewport = projectedEdgeDistance >= scene.clientWidth / 2 + Math.abs(pointerShiftX) + 8;
+        if (wallsArePastViewport) scene.classList.add('shelves-passed');
+        else scene.classList.remove('shelves-passed');
+        if (p >= 1) finishTravel();
+      };
+
+      const finishTravel = () => {
+        if (!scene.classList.contains('transitioning')) return;
+        cancelAnimationFrame(travelFrame);
+        scene.classList.add('login-ready');
+        scene.classList.remove('transitioning');
+        loginScreen.inert = false;
+        scene.setAttribute('aria-label', '图书管理系统登录');
+        window.setTimeout(() => loginAccount.focus({ preventScroll: true }), 40);
+      };
+
+      const startTravel = () => {
+        scene.classList.add('transitioning');
+        scene.classList.remove('returning');
+        setBuildingOpening(1);
+        setTravelFrame(0);
+        roles.forEach((role) => { role.disabled = true; });
+        const duration = reducedMotion ? 0 : 1260;
+        const startedAt = performance.now();
+        const tick = (now) => {
+          if (!scene.classList.contains('transitioning')) return;
+          const linear = duration === 0 ? 1 : clamp01((now - startedAt) / duration);
+          // One eased camera value drives the shelf parallax, title passage, floor and arrival.
+          const camera = linear * linear * (3 - 2 * linear);
+          setTravelFrame(camera);
+          if (linear < 1) travelFrame = requestAnimationFrame(tick);
+        };
+        travelFrame = requestAnimationFrame(tick);
+      };
+
+      const clearLoginError = () => {
+        loginError.textContent = '';
+        loginError.classList.remove('show');
+        loginAccount.removeAttribute('aria-invalid');
+        loginPassword.removeAttribute('aria-invalid');
+        accountField.classList.remove('invalid');
+        passwordField.classList.remove('invalid');
+      };
+
+      const showLoginError = (message, fields = []) => {
+        clearLoginError();
+        fields.forEach((field) => {
+          field.classList.add('invalid');
+          field.querySelector('input').setAttribute('aria-invalid', 'true');
+        });
+        loginError.textContent = message;
+        loginError.classList.add('show');
+      };
+
+      const setLoading = (loading) => {
+        busy = loading;
+        loginSubmit.disabled = loading;
+        loginSubmit.textContent = loading ? '验证中…' : `${selectedRole}登录`;
+      };
+
+      const authenticate = async (account, password, role) => {
+        // No backend exists in this project yet. Keep this explicit mock on a failure path.
+        await new Promise((resolve) => window.setTimeout(resolve, 520));
+        return { ok: false, reason: 'credentials' };
+      };
+
+      roles.forEach((button) => {
+        button.addEventListener('click', () => {
+          if (!scene.classList.contains('ready') || transitionPending || scene.classList.contains('transitioning') || scene.classList.contains('login-ready')) return;
+          transitionPending = true;
+          selectedRole = button.dataset.role;
+          roles.forEach((role) => {
+            role.classList.toggle('selected', role === button);
+            role.setAttribute('aria-pressed', role === button ? 'true' : 'false');
+          });
+          status.textContent = '';
+          loginContext.textContent = `${selectedRole}登录`;
+          loginSubmit.textContent = `${selectedRole}登录`;
+          window.setTimeout(startTravel, reducedMotion ? 0 : 70);
+        });
+      });
+
+      loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy || !scene.classList.contains('login-ready')) return;
+        clearLoginError();
+        if (!loginAccount.value.trim()) {
+          showLoginError('请输入账号', [accountField]);
+          loginAccount.focus();
+          return;
+        }
+        if (!loginPassword.value) {
+          showLoginError('请输入密码', [passwordField]);
+          loginPassword.focus();
+          return;
+        }
+
+        setLoading(true);
+        const token = ++submitToken;
+        try {
+          const result = await authenticate(loginAccount.value.trim(), loginPassword.value, selectedRole);
+          if (token !== submitToken) return;
+          setLoading(false);
+          if (!result.ok) showLoginError('账号或密码错误，请重试', [accountField, passwordField]);
+        } catch {
+          if (token !== submitToken) return;
+          setLoading(false);
+          showLoginError('网络连接异常，请重试');
+        }
+      });
+
+      [loginAccount, loginPassword].forEach((input) => {
+        input.addEventListener('input', () => {
+          clearLoginError();
+        });
+      });
+
+      passwordToggle.addEventListener('click', () => {
+        const showing = loginPassword.type === 'password';
+        loginPassword.type = showing ? 'text' : 'password';
+        passwordToggle.setAttribute('aria-pressed', String(showing));
+        passwordToggle.setAttribute('aria-label', showing ? '隐藏密码' : '显示密码');
+      });
+
+      loginBack.addEventListener('click', () => {
+        if (!scene.classList.contains('login-ready') || scene.classList.contains('returning')) return;
+        submitToken += 1;
+        setLoading(false);
+        clearLoginError();
+        loginForm.reset();
+        loginPassword.type = 'password';
+        passwordToggle.setAttribute('aria-pressed', 'false');
+        passwordToggle.setAttribute('aria-label', '显示密码');
+        scene.classList.add('returning');
+        scene.classList.remove('login-ready');
+        loginScreen.inert = true;
+        cancelAnimationFrame(travelFrame);
+        const returnStartedAt = performance.now();
+        const returnDuration = reducedMotion ? 0 : 260;
+        const retreat = (now) => {
+          const linear = returnDuration === 0 ? 1 : clamp01((now - returnStartedAt) / returnDuration);
+          setTravelFrame(1 - smoothstep(0, 1, linear));
+          if (linear < 1) {
+            travelFrame = requestAnimationFrame(retreat);
+            return;
+          }
+          ['--camera-scale','--title-scale','--title-y','--platform-opacity','--ambient-opacity','--lamp-opacity','--seam-opacity','--door-opacity','--thread-opacity','--light-opacity','--light-y','--light-scale','--login-scale','--login-opacity'].forEach((property) => scene.style.removeProperty(property));
+          svg.style.removeProperty('--travel-scale');
+          textSvg.style.removeProperty('--travel-scale');
+          setBuildingOpening(1);
+          scene.classList.remove('transitioning', 'login-ready', 'returning', 'shelves-passed');
+          transitionPending = false;
+          scene.setAttribute('aria-label', '图书管理系统首屏预览');
+          roles.forEach((role) => {
+            role.disabled = false;
+            role.classList.remove('selected');
+            role.removeAttribute('aria-pressed');
+          });
+          status.classList.remove('show');
+          loginSubmit.textContent = '登录';
+          loginBack.blur();
+          roles.find((role) => role.dataset.role === selectedRole)?.focus({ preventScroll: true });
+        };
+        travelFrame = requestAnimationFrame(retreat);
+      });
 
       const move = (event) => {
         target.x = event.clientX;
@@ -695,6 +1372,7 @@
       const resize = () => {
         width = window.innerWidth;
         height = window.innerHeight;
+        setBuildingOpening(currentDoorOpening);
         updateReveal(target.x, target.y);
       };
 
@@ -706,6 +1384,15 @@
         const dy = (pointer.y / height - .5) * (reducedMotion ? 0 : -11);
         svg.style.setProperty('--shift-x', `${dx.toFixed(2)}px`);
         svg.style.setProperty('--shift-y', `${dy.toFixed(2)}px`);
+        textSvg.style.setProperty('--shift-x', `${dx.toFixed(2)}px`);
+        textSvg.style.setProperty('--shift-y', `${dy.toFixed(2)}px`);
+
+        if (doorOpenStartedAt !== null) {
+          const openDuration = reducedMotion ? 1 : 1250;
+          const linear = reducedMotion ? 1 : clamp01((performance.now() - doorOpenStartedAt) / openDuration);
+          setBuildingOpening(reducedMotion ? 1 : cubicBezier(.72, 0, .22, 1, linear));
+          if (linear >= 1) doorOpenStartedAt = null;
+        }
 
         requestAnimationFrame(animate);
       };
@@ -714,13 +1401,6 @@
       window.addEventListener('resize', resize, { passive: true });
       requestAnimationFrame(animate);
 
-      document.querySelectorAll('[data-role]').forEach((button) => {
-        button.addEventListener('click', () => {
-          document.querySelectorAll('[data-role]').forEach((role) => role.classList.toggle('selected', role === button));
-          status.textContent = `已选择：${button.dataset.role}`;
-          status.classList.add('show');
-        });
-      });
     })();
   </script>
 </body>
