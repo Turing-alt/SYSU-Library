@@ -415,6 +415,36 @@
       will-change: auto;
     }
 
+    .scene.login-ready.exit-to-library .login-screen {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .34s linear .08s;
+    }
+
+    .exit-ripple-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .exit-ripple-layer .exit-ring {
+      fill: none;
+      stroke: #d7d8d7;
+      stroke-width: .5;
+      vector-effect: non-scaling-stroke;
+      opacity: 0;
+    }
+    .exit-ripple-layer .exit-flash { fill: #d7d8d7; opacity: 0; }
+    .exit-ripple-layer .exit-flash.is-flashing { animation: exit-flash .16s ease-out both; }
+    @keyframes exit-flash { 0% { opacity: .42; } 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .scene.login-ready.exit-to-library .login-screen { transition: none; }
+      .exit-ripple-layer .exit-flash.is-flashing { animation: none; }
+    }
+
     .login-form {
       width: min(360px, 78vw);
       font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
@@ -464,6 +494,8 @@
 
     .input-row input::placeholder { color: rgba(197,203,206,.36); }
     .input-row input:focus-visible { outline: none; }
+    #login-password::-ms-reveal,
+    #login-password::-ms-clear { display: none; }
 
     .password-toggle {
       display: grid;
@@ -771,6 +803,11 @@
       </form>
     </section>
 
+    <svg class="exit-ripple-layer" id="exit-ripple-layer" aria-hidden="true">
+      <circle class="exit-ring" id="exit-ring" cx="0" cy="0" r="0"></circle>
+      <circle class="exit-flash" id="exit-flash" cx="0" cy="0" r="2"></circle>
+    </svg>
+
     <div class="grain" aria-hidden="true"></div>
   </main>
 
@@ -795,6 +832,9 @@
       const loginSubmit = document.querySelector('#login-submit');
       const passwordToggle = document.querySelector('#password-toggle');
       const loginBack = document.querySelector('#login-back');
+      const exitRippleLayer = document.querySelector('#exit-ripple-layer');
+      const exitRing = document.querySelector('#exit-ring');
+      const exitFlash = document.querySelector('#exit-flash');
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let width = window.innerWidth;
       let height = window.innerHeight;
@@ -988,15 +1028,19 @@
         travelDistance: 30
       };
       const travelLanes = [];
+      const roadLayers = Array.from({ length: 16 }, (_, index) => {
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('class', 'travel-line');
+        path.setAttribute('opacity', ((index + 1) / 16).toFixed(3));
+        platformTravel.appendChild(path);
+        return { path, lastD: '' };
+      });
       const addTravelLane = (lateral, folded) => {
         const segments = Array.from({ length: road.poolSize }, (_, index) => {
           const nearZ = index === 0
             ? (folded ? road.nearPlane : 4)
             : 12.4 + (index - 1) * road.segmentStep;
-          const path = document.createElementNS(svgNS, 'path');
-          path.setAttribute('class', 'travel-line');
-          platformTravel.appendChild(path);
-          return { path, nearZ, farZ: index === 0 ? 12 : nearZ + road.segmentLength, first: index === 0 };
+          return { nearZ, farZ: index === 0 ? 12 : nearZ + road.segmentLength, first: index === 0 };
         });
         travelLanes.push({ lateral, folded, segments });
       };
@@ -1018,6 +1062,7 @@
         const farPlane = road.farPlane + 18 * open * open * (3 - 2 * open);
         const cycleSpan = road.poolSize * road.segmentStep;
         const firstRecycledNear = 12.4 + (road.poolSize - 1) * road.segmentStep;
+        const layerGeometry = roadLayers.map(() => []);
 
         travelLanes.forEach(({ lateral, folded, segments }) => {
           segments.forEach((segment) => {
@@ -1031,17 +1076,22 @@
               : segment.farZ + cycle * cycleSpan;
             const near = Math.max(road.nearPlane, worldNear - cameraZ);
             const far = Math.min(farPlane, worldFar - cameraZ);
-            if (near >= far) {
-              segment.path.setAttribute('d', '');
-              return;
-            }
+            if (near >= far) return;
 
             const points = [projectRoadPoint(lateral, far, folded)];
             if (folded && near < 4 && far > 4) points.push(projectRoadPoint(lateral, 4, true));
             points.push(projectRoadPoint(lateral, near, folded));
-            segment.path.setAttribute('d', `M${points.join(' L')}`);
-            segment.path.setAttribute('opacity', Math.min(1, (farPlane - near) / 2.4).toFixed(2));
+            const opacity = Math.min(1, (farPlane - near) / 2.4);
+            const layer = Math.max(0, Math.min(roadLayers.length - 1, Math.round(opacity * roadLayers.length) - 1));
+            layerGeometry[layer].push(`M${points.join(' L')}`);
           });
+        });
+        roadLayers.forEach((layer, index) => {
+          const d = layerGeometry[index].join(' ');
+          if (d !== layer.lastD) {
+            layer.path.setAttribute('d', d);
+            layer.lastD = d;
+          }
         });
       };
 
@@ -1089,6 +1139,7 @@
         if (phase === 'phase-door-open') {
           doorOpenStartedAt = performance.now();
           setBuildingOpening(reducedMotion ? 1 : 0);
+          schedulePointerFrame();
         }
         scene.classList.add(phase);
         if (phase === 'ready') roles.forEach((role) => { role.disabled = false; });
@@ -1108,7 +1159,19 @@
         return t * t * (3 - 2 * t);
       };
 
+      let lightRaysActive = false;
       const updateLightTransition = (progress, phase) => {
+        if (phase >= 1) {
+          if (lightRaysActive) {
+            lightRays.forEach(({ connector, pulse }) => {
+              connector.setAttribute('d', '');
+              pulse.setAttribute('d', '');
+            });
+            lightRaysActive = false;
+          }
+          return;
+        }
+        lightRaysActive = true;
         const cameraZ = road.travelDistance * progress;
         const origin = `M800 ${road.vanishingY.toFixed(2)}`;
         lightRays.forEach(({ lane, connector, pulse }) => {
@@ -1116,7 +1179,7 @@
           const local = clamp01((phase - .12 - Math.abs(lateral) * .25) / .72);
           const far = lane.segments[0].farZ - cameraZ;
           const near = Math.max(road.nearPlane, lane.segments[0].nearZ - cameraZ);
-          if (local <= 0 || far <= near || phase >= 1) {
+          if (local <= 0 || far <= near) {
             connector.setAttribute('d', '');
             pulse.setAttribute('d', '');
             return;
@@ -1178,6 +1241,12 @@
         });
       };
 
+      const travelStyleCache = new Map();
+      const setTravelStyle = (property, value) => {
+        if (travelStyleCache.get(property) === value) return;
+        scene.style.setProperty(property, value);
+        travelStyleCache.set(property, value);
+      };
       const setTravelFrame = (progress, lightPhase = 1) => {
         const p = clamp01(progress);
         // The entrance walls sit closer to the lens, so their projected parallax grows faster than the distant title.
@@ -1190,26 +1259,25 @@
         const pointDissolve = smoothstep(.22, .76, lightPhase);
         const loginProgress = smoothstep(.62, 1, p);
         const loginScale = .86 + .14 * loginProgress;
-        const rootStyle = scene.style;
 
         svg.style.setProperty('--travel-scale', shelfScale.toFixed(3));
         textSvg.style.setProperty('--travel-scale', shelfScale.toFixed(3));
-        rootStyle.setProperty('--camera-scale', shelfScale.toFixed(3));
-        rootStyle.setProperty('--title-scale', titleScale.toFixed(3));
-        rootStyle.setProperty('--title-y', `${titleY.toFixed(1)}px`);
-        rootStyle.setProperty('--platform-opacity', platformOpacity.toFixed(3));
-        rootStyle.setProperty('--ambient-opacity', (.28 * (1 - p)).toFixed(3));
-        rootStyle.setProperty('--lamp-opacity', (1 - p).toFixed(3));
-        rootStyle.setProperty('--seam-opacity', (1 - smoothstep(.02, .25, p)).toFixed(3));
-        rootStyle.setProperty('--door-opacity', (1 - smoothstep(0, .20, p)).toFixed(3));
-        rootStyle.setProperty('--thread-opacity', (1 - smoothstep(.82, 1, lightPhase)).toFixed(3));
-        rootStyle.setProperty('--light-opacity', (.88 * (1 - pointDissolve)).toFixed(3));
-        rootStyle.setProperty('--light-y', `${((road.vanishingY - 450) * scene.clientHeight / 900 * pointSettle).toFixed(1)}px`);
-        rootStyle.setProperty('--light-scale', (.55 - .42 * pointDissolve).toFixed(3));
-        rootStyle.setProperty('--login-scale', loginScale.toFixed(3));
-        rootStyle.setProperty('--login-opacity', loginProgress.toFixed(3));
+        setTravelStyle('--camera-scale', shelfScale.toFixed(3));
+        setTravelStyle('--title-scale', titleScale.toFixed(3));
+        setTravelStyle('--title-y', `${titleY.toFixed(1)}px`);
+        setTravelStyle('--platform-opacity', platformOpacity.toFixed(3));
+        setTravelStyle('--ambient-opacity', (.28 * (1 - p)).toFixed(3));
+        setTravelStyle('--lamp-opacity', (1 - p).toFixed(3));
+        setTravelStyle('--seam-opacity', (1 - smoothstep(.02, .25, p)).toFixed(3));
+        setTravelStyle('--door-opacity', (1 - smoothstep(0, .20, p)).toFixed(3));
+        setTravelStyle('--thread-opacity', (1 - smoothstep(.82, 1, lightPhase)).toFixed(3));
+        setTravelStyle('--light-opacity', (.88 * (1 - pointDissolve)).toFixed(3));
+        setTravelStyle('--light-y', `${((road.vanishingY - 450) * scene.clientHeight / 900 * pointSettle).toFixed(1)}px`);
+        setTravelStyle('--light-scale', (.55 - .42 * pointDissolve).toFixed(3));
+        setTravelStyle('--login-scale', loginScale.toFixed(3));
+        setTravelStyle('--login-opacity', loginProgress.toFixed(3));
 
-        updateTravelRoad(p);
+        if (platformOpacity > 0) updateTravelRoad(p);
         updateLightTransition(p, lightPhase);
         // Cull the finite entrance walls after both aperture edges have passed the viewport plus their glow margin.
         const horizontalScale = width <= 700 ? 1.38 : 1.05;
@@ -1238,6 +1306,9 @@
       };
 
       const startTravel = () => {
+        cancelAnimationFrame(pointerFrame);
+        pointerFrame = 0;
+        doorOpenStartedAt = null;
         scene.classList.add('transitioning');
         scene.classList.remove('returning');
         setBuildingOpening(1);
@@ -1278,13 +1349,101 @@
       const setLoading = (loading) => {
         busy = loading;
         loginSubmit.disabled = loading;
-        loginSubmit.textContent = loading ? '验证中…' : `${selectedRole}登录`;
+        loginSubmit.textContent = loading ? '进入中…' : `${selectedRole}登录`;
       };
 
-      const authenticate = async (account, password, role) => {
-        // No backend exists in this project yet. Keep this explicit mock on a failure path.
-        await new Promise((resolve) => window.setTimeout(resolve, 520));
-        return { ok: false, reason: 'credentials' };
+      // The two documents meet on black. Timings below begin after prototype validation succeeds.
+      const libraryExitTiming = { validation: 320, ripple: 680, blackHold: 50 };
+      const libraryPage = new URL('sysu-library-prototype.html', window.location.href);
+      let lastSubmitPointer = null;
+      let exitFrame = 0;
+      let exitTimer = 0;
+      let exitInProgress = false;
+
+      const flashAt = ({ x, y }) => {
+        exitRippleLayer.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+        exitFlash.setAttribute('cx', x);
+        exitFlash.setAttribute('cy', y);
+        exitFlash.classList.remove('is-flashing');
+        void exitFlash.getBoundingClientRect();
+        exitFlash.classList.add('is-flashing');
+      };
+
+      loginSubmit.addEventListener('pointerdown', (event) => {
+        if (busy) return;
+        lastSubmitPointer = { x: event.clientX, y: event.clientY, at: performance.now() };
+        flashAt(lastSubmitPointer);
+      });
+
+      const submitOrigin = () => {
+        const rect = loginSubmit.getBoundingClientRect();
+        const fallback = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        const pointer = lastSubmitPointer;
+        lastSubmitPointer = null;
+        return pointer && performance.now() - pointer.at < 1000 ? pointer : fallback;
+      };
+
+      const resetLibraryExit = () => {
+        cancelAnimationFrame(exitFrame);
+        clearTimeout(exitTimer);
+        exitInProgress = false;
+        scene.classList.remove('exit-to-library');
+        exitRing.style.opacity = '0';
+        exitRing.setAttribute('r', '0');
+        exitFlash.classList.remove('is-flashing');
+        loginScreen.inert = false;
+        setLoading(false);
+      };
+
+      const navigateToLibrary = () => {
+        if (!exitInProgress) return;
+        try { sessionStorage.setItem('libraryEntryTransition', '1'); } catch { /* Navigation still works without storage. */ }
+        loginPassword.value = '';
+        try {
+          window.location.assign(libraryPage.href);
+        } catch {
+          try { sessionStorage.removeItem('libraryEntryTransition'); } catch { /* Storage may be unavailable. */ }
+          resetLibraryExit();
+          showLoginError('数字图书馆页面暂时无法打开，请重试');
+        }
+      };
+
+      const startLibraryExit = (origin) => {
+        if (exitInProgress) return;
+        exitInProgress = true;
+        flashAt(origin);
+        scene.classList.add('exit-to-library');
+        loginScreen.inert = true;
+        if (reducedMotion) {
+          exitTimer = window.setTimeout(navigateToLibrary, libraryExitTiming.blackHold);
+          return;
+        }
+
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        exitRippleLayer.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        exitRing.setAttribute('cx', origin.x);
+        exitRing.setAttribute('cy', origin.y);
+        const radius = Math.max(
+          Math.hypot(origin.x, origin.y),
+          Math.hypot(width - origin.x, origin.y),
+          Math.hypot(origin.x, height - origin.y),
+          Math.hypot(width - origin.x, height - origin.y)
+        ) + 24;
+        const started = performance.now();
+        const draw = (now) => {
+          if (!exitInProgress) return;
+          const t = clamp01((now - started) / libraryExitTiming.ripple);
+          const eased = 1 - Math.pow(1 - t, 3);
+          exitRing.setAttribute('r', (2 + radius * eased).toFixed(2));
+          exitRing.style.opacity = (.40 * Math.pow(1 - t, 1.35)).toFixed(3);
+          if (t < 1) exitFrame = requestAnimationFrame(draw);
+          else {
+            exitRing.style.opacity = '0';
+            exitTimer = window.setTimeout(navigateToLibrary, libraryExitTiming.blackHold);
+          }
+        };
+        exitFrame = requestAnimationFrame(draw);
       };
 
       roles.forEach((button) => {
@@ -1305,7 +1464,10 @@
 
       loginForm.addEventListener('submit', async (event) => {
         event.preventDefault();
-        if (busy || !scene.classList.contains('login-ready')) return;
+        if (busy || exitInProgress || !scene.classList.contains('login-ready')) return;
+        const pointerWasRecent = lastSubmitPointer && performance.now() - lastSubmitPointer.at < 1000;
+        const origin = submitOrigin();
+        if (!pointerWasRecent) flashAt(origin);
         clearLoginError();
         if (!loginAccount.value.trim()) {
           showLoginError('请输入账号', [accountField]);
@@ -1321,14 +1483,27 @@
         setLoading(true);
         const token = ++submitToken;
         try {
-          const result = await authenticate(loginAccount.value.trim(), loginPassword.value, selectedRole);
-          if (token !== submitToken) return;
-          setLoading(false);
-          if (!result.ok) showLoginError('账号或密码错误，请重试', [accountField, passwordField]);
+          const checks = [new Promise((resolve) => window.setTimeout(resolve, reducedMotion ? 0 : libraryExitTiming.validation))];
+          if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+            checks.push(fetch(libraryPage.href, { method: 'HEAD', cache: 'no-store', credentials: 'omit' }).then((response) => {
+              if (!response.ok) throw new Error(`Library page unavailable: ${response.status}`);
+            }));
+          }
+          await Promise.all(checks);
+          if (token !== submitToken || !scene.classList.contains('login-ready')) return;
+          startLibraryExit(origin);
         } catch {
           if (token !== submitToken) return;
           setLoading(false);
-          showLoginError('网络连接异常，请重试');
+          showLoginError('数字图书馆页面暂时无法打开，请重试');
+        }
+      });
+
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+          submitToken += 1;
+          resetLibraryExit();
+          try { sessionStorage.removeItem('libraryEntryTransition'); } catch { /* Storage may be unavailable. */ }
         }
       });
 
@@ -1346,7 +1521,7 @@
       });
 
       loginBack.addEventListener('click', () => {
-        if (!scene.classList.contains('login-ready') || scene.classList.contains('returning')) return;
+        if (!scene.classList.contains('login-ready') || scene.classList.contains('returning') || exitInProgress) return;
         submitToken += 1;
         setLoading(false);
         clearLoginError();
@@ -1367,11 +1542,18 @@
             travelFrame = requestAnimationFrame(retreat);
             return;
           }
-          ['--camera-scale','--title-scale','--title-y','--platform-opacity','--ambient-opacity','--lamp-opacity','--seam-opacity','--door-opacity','--thread-opacity','--light-opacity','--light-y','--light-scale','--login-scale','--login-opacity'].forEach((property) => scene.style.removeProperty(property));
+          ['--camera-scale','--title-scale','--title-y','--platform-opacity','--ambient-opacity','--lamp-opacity','--seam-opacity','--door-opacity','--thread-opacity','--light-opacity','--light-y','--light-scale','--login-scale','--login-opacity'].forEach((property) => {
+            scene.style.removeProperty(property);
+            travelStyleCache.delete(property);
+          });
           svg.style.removeProperty('--travel-scale');
           textSvg.style.removeProperty('--travel-scale');
           setBuildingOpening(1);
           scene.classList.remove('transitioning', 'login-ready', 'returning', 'shelves-passed');
+          pointer.x = target.x;
+          pointer.y = target.y;
+          revealPending = true;
+          schedulePointerFrame();
           transitionPending = false;
           scene.setAttribute('aria-label', '图书管理系统首屏预览');
           roles.forEach((role) => {
@@ -1390,10 +1572,9 @@
       const move = (event) => {
         target.x = event.clientX;
         target.y = event.clientY;
-        scene.classList.add('has-pointer');
-        scene.style.setProperty('--pointer-x', `${target.x}px`);
-        scene.style.setProperty('--pointer-y', `${target.y}px`);
-        updateReveal(target.x, target.y);
+        if (!pointerActive()) return;
+        revealPending = true;
+        schedulePointerFrame();
       };
 
       const updateReveal = (clientX, clientY) => {
@@ -1421,19 +1602,50 @@
         width = window.innerWidth;
         height = window.innerHeight;
         setBuildingOpening(currentDoorOpening);
-        updateReveal(target.x, target.y);
+        revealPending = true;
+        if (pointerActive()) schedulePointerFrame();
       };
 
+      let pointerFrame = 0;
+      let revealPending = false;
+      let lastShiftX = '';
+      let lastShiftY = '';
+      const pointerActive = () => !scene.classList.contains('transitioning')
+        && !scene.classList.contains('login-ready') && !scene.classList.contains('returning');
+      const schedulePointerFrame = () => {
+        if (!pointerFrame) pointerFrame = requestAnimationFrame(animate);
+      };
       const animate = () => {
+        pointerFrame = 0;
+        if (!pointerActive()) return;
         const ease = reducedMotion ? 1 : .075;
-        pointer.x += (target.x - pointer.x) * ease;
-        pointer.y += (target.y - pointer.y) * ease;
+        const remainingX = target.x - pointer.x;
+        const remainingY = target.y - pointer.y;
+        const moving = Math.abs(remainingX) > .25 || Math.abs(remainingY) > .25;
+        pointer.x = moving ? pointer.x + remainingX * ease : target.x;
+        pointer.y = moving ? pointer.y + remainingY * ease : target.y;
         const dx = (pointer.x / width - .5) * (reducedMotion ? 0 : -17);
         const dy = (pointer.y / height - .5) * (reducedMotion ? 0 : -11);
-        svg.style.setProperty('--shift-x', `${dx.toFixed(2)}px`);
-        svg.style.setProperty('--shift-y', `${dy.toFixed(2)}px`);
-        textSvg.style.setProperty('--shift-x', `${dx.toFixed(2)}px`);
-        textSvg.style.setProperty('--shift-y', `${dy.toFixed(2)}px`);
+        const shiftX = `${dx.toFixed(2)}px`;
+        const shiftY = `${dy.toFixed(2)}px`;
+        if (shiftX !== lastShiftX) {
+          svg.style.setProperty('--shift-x', shiftX);
+          textSvg.style.setProperty('--shift-x', shiftX);
+          lastShiftX = shiftX;
+        }
+        if (shiftY !== lastShiftY) {
+          svg.style.setProperty('--shift-y', shiftY);
+          textSvg.style.setProperty('--shift-y', shiftY);
+          lastShiftY = shiftY;
+        }
+
+        if (revealPending) {
+          scene.classList.add('has-pointer');
+          scene.style.setProperty('--pointer-x', `${target.x}px`);
+          scene.style.setProperty('--pointer-y', `${target.y}px`);
+          updateReveal(target.x, target.y);
+          revealPending = false;
+        }
 
         if (doorOpenStartedAt !== null) {
           const openDuration = reducedMotion ? 1 : 1250;
@@ -1442,12 +1654,12 @@
           if (linear >= 1) doorOpenStartedAt = null;
         }
 
-        requestAnimationFrame(animate);
+        if (moving || doorOpenStartedAt !== null || revealPending) schedulePointerFrame();
       };
 
       window.addEventListener('pointermove', move, { passive: true });
       window.addEventListener('resize', resize, { passive: true });
-      requestAnimationFrame(animate);
+      schedulePointerFrame();
 
     })();
   </script>
