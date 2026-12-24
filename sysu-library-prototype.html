@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>SYSU LIBRARY · 数字图书馆</title>
+  <script src="library-theme.js"></script>
+  <link rel="stylesheet" href="staff-circulation.css">
+  <link rel="stylesheet" href="library-dialog.css">
   <script>
     // Consume the one-use handoff before CSS or the particle module can paint.
     try {
@@ -60,6 +63,7 @@
       overflow: hidden;
     }
     .visual canvas { display: block; width: 100%; height: 100%; }
+    .visual { transition: inset 1.4s ease; }
     .visual-fallback {
       position: absolute;
       left: 54%; top: 53%;
@@ -188,19 +192,456 @@
       letter-spacing: .15em;
       white-space: pre-line;
     }
+    .app.view-overview .copy { display: none; }
+    .home-workbench {
+      position: absolute;
+      z-index: 2;
+      top: clamp(44px, 5.9vh, 58px);
+      left: calc(var(--rail-left) + var(--rail-width) + clamp(52px, 4vw, 66px));
+      width: clamp(450px, 35vw, 585px);
+      color: var(--white);
+    }
+    .app:not(.view-overview) .home-workbench { display: none; }
+    .home-workbench button, .home-workbench input { color: inherit; }
+    .home-workbench button:focus-visible, .home-workbench input:focus-visible {
+      outline: 1px solid var(--white);
+      outline-offset: 5px;
+    }
+    .workbench-mark { width: 36px; height: 1px; background: #c7c7c5; }
+    .home-workbench h1 {
+      margin: 28px 0 12px;
+      font-size: clamp(27px, 2vw, 33px);
+      font-weight: 400;
+      line-height: 1.36;
+      letter-spacing: .08em;
+      white-space: nowrap;
+    }
+    .workbench-subtitle {
+      margin: 0;
+      color: #c9c8c7;
+      font: 15px/1.5 Georgia, "Times New Roman", serif;
+      letter-spacing: .18em;
+    }
+    .workbench-search { margin-top: clamp(34px, 5.8vh, 55px); }
+    .workbench-label { margin: 0; font-size: 18px; font-weight: 400; letter-spacing: .11em; }
+    .workbench-search-form {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin-top: 18px;
+      border-bottom: 1px solid #c9c9c7;
+    }
+    .workbench-search-form:focus-within { border-bottom-color: #f0f0ee; }
+    .workbench-search-input {
+      width: 0;
+      min-width: 0;
+      flex: 1;
+      height: 47px;
+      padding: 0;
+      border: 0;
+      outline: 0 !important;
+      background: transparent;
+      font: 21px/1.4 "Songti SC", "Noto Serif SC", SimSun, serif;
+      letter-spacing: .09em;
+    }
+    .workbench-search-input::placeholder { color: #aaa9a8; opacity: 1; }
+    .workbench-search-input::-webkit-search-cancel-button, .workbench-search-input::-webkit-search-decoration { display: none; }
+    .workbench-search-submit {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 47px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .workbench-search-submit svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+    .workbench-section {
+      border-top: 1px solid rgba(167, 167, 165, .38);
+    }
+    .workbench-loans { margin-top: clamp(32px, 5.6vh, 53px); padding-top: clamp(25px, 3.8vh, 36px); }
+    .workbench-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+    .workbench-row h2 { margin: 0; font-size: 19px; font-weight: 400; letter-spacing: .09em; }
+    .workbench-link {
+      flex: none;
+      padding: 3px 0;
+      border: 0;
+      border-bottom: 1px solid currentColor;
+      background: transparent;
+      font-size: 14px;
+      line-height: 1.25;
+      letter-spacing: .07em;
+      cursor: pointer;
+    }
+    .workbench-link:hover { color: #fff; }
+    .workbench-loan-summary { margin: 16px 0 0; font-size: 16px; letter-spacing: .055em; white-space: nowrap; }
+    .workbench-loan-summary span + span::before { content: "·"; margin: 0 14px; color: #aaa9a8; }
+    .workbench-featured { margin-top: clamp(31px, 4.4vh, 42px); padding-top: clamp(34px, 5.5vh, 52px); }
+    .workbench-featured .workbench-row p { margin: 0 clamp(60px, 6vw, 100px) 0 0; font: 14px/1.4 Georgia, "Times New Roman", serif; letter-spacing: .11em; }
+    .featured-title { margin: clamp(29px, 4vh, 38px) 0 0; font-size: 34px; font-weight: 400; letter-spacing: .09em; }
+    .featured-meta { margin: 19px 0 0; font-size: 15px; line-height: 1.5; letter-spacing: .045em; }
+    .featured-description { margin: clamp(28px, 4.9vh, 46px) 0 0; font-size: 16px; line-height: 1.6; letter-spacing: .045em; }
+    .featured-footer { margin-top: clamp(34px, 6vh, 58px); }
+    .featured-availability { color: #9de8e8; font-size: 15px; letter-spacing: .045em; }
+    .book-row[role="button"] { cursor: pointer; }
+    .book-row[role="button"]:hover h2, .book-row[role="button"]:focus-visible h2 { color: #fff; text-decoration: underline; text-underline-offset: 6px; }
+    .book-row[role="button"]:focus-visible { outline: 1px solid #d7d6d2; outline-offset: 4px; }
+    .detail-shell {
+      position: absolute; inset: 0; z-index: 6; overflow: auto; visibility: hidden; pointer-events: none;
+      background: #030405; color: #e9e8e4; font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      scrollbar-color: #4a4a4a #030405;
+    }
+    .detail-shell::-webkit-scrollbar { width: 4px; }
+    .detail-shell::-webkit-scrollbar-thumb { background: #343434; }
+    .app.mode-detail .detail-shell { visibility: visible; pointer-events: auto; }
+    .app.mode-detail .search-shell { visibility: hidden; }
+    .detail-shell button { color: inherit; }
+    .detail-shell button:focus-visible { outline: 1px solid #eeede8; outline-offset: 4px; }
+    .detail-rail { position: fixed; top: 0; bottom: 0; left: 0; width: clamp(70px, 4.8vw, 100px); border-right: 1px solid #242424; pointer-events: none; }
+    .detail-rail span { display: block; margin: 56px auto; writing-mode: vertical-rl; font: 11px/1 Georgia, serif; letter-spacing: .35em; color: #7f7e7b; }
+    .detail-topbar { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-left: clamp(70px, 4.8vw, 100px); padding: 18px clamp(42px, 4vw, 86px) 0; }
+    .detail-back { padding: 0; border: 0; background: none; color: #a9a8a4 !important; cursor: pointer; font-size: 13px; letter-spacing: .055em; }
+    .detail-back:hover { color: #f1f0ed !important; }
+    .detail-tools { display: flex; align-items: center; gap: 32px; }
+    .detail-code { color: #acaaa7; font: 11px/1.5 Georgia, serif; letter-spacing: .18em; text-align: right; }
+    .detail-code strong { display: block; margin-top: 5px; color: #e7e6e2; font: 12px/1.35 "Noto Sans SC", "Microsoft YaHei", sans-serif; letter-spacing: .04em; }
+    .detail-save { width: 42px; height: 38px; padding: 8px 10px; border: 0; border-left: 1px solid #272727; background: none; cursor: pointer; }
+    .detail-save svg { display: block; width: 20px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+    .detail-save[aria-pressed="true"] svg { fill: #e9e8e4; }
+    .detail-page { width: min(1660px, calc(32.6vw + 825px)); margin: 56px auto 0 clamp(260px, calc(5.7vw + 190px), 340px); display: grid; grid-template-columns: 35% minmax(0, 65%); gap: 0; padding: 0 0 110px; }
+    .detail-art { min-width: 0; padding: 84px clamp(30px, 3.4vw, 80px) 0; }
+    .detail-cover { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 290px; margin-inline: auto; aspect-ratio: .744; border: 1px solid #222426; background: radial-gradient(circle at 55% 45%, #121416, #090a0b 76%); box-shadow: 0 22px 60px rgba(0,0,0,.28); overflow: hidden; }
+    .detail-cover::before { content: ""; position: absolute; inset: 8px; opacity: .46; background-image: radial-gradient(circle, #777 0 .7px, transparent 1px), radial-gradient(circle, #555 0 .5px, transparent .8px); background-size: 38px 41px, 61px 53px; background-position: 3px 7px, 17px 23px; }
+    .detail-cover-index { position: absolute; top: 19px; left: 21px; color: #61615f; font: 11px Georgia, serif; letter-spacing: .24em; }
+    .detail-cover-title { position: relative; max-width: 90%; color: #dbdad5; font-family: "Songti SC", "Noto Serif SC", SimSun, serif; font-size: clamp(22px, 1.8vw, 29px); line-height: 1.5; letter-spacing: .15em; text-align: center; }
+    .detail-cover-title.is-long { font-size: clamp(19px, 1.5vw, 25px); letter-spacing: .04em; }
+    .detail-cover-subtitle { position: relative; margin-top: 16px; color: #777774; font: 11px/1.4 Georgia, serif; letter-spacing: .18em; text-align: center; }
+    .detail-availability { margin-top: 166px; text-align: center; }
+    .detail-small-label { color: #999793; font: 10px/1.5 Georgia, "Noto Sans SC", sans-serif; letter-spacing: .18em; }
+    .detail-available-line { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 11px; color: #22b66f; font-size: 13px; letter-spacing: .06em; }
+    .detail-available-line::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .detail-available-line.is-exhausted { color: #c47e09; }
+    .detail-available-line.is-exhausted::before { background: #f59e0b; }
+    .detail-main { min-width: 0; }
+    .detail-work-label { margin: 0 0 17px; color: #a3a09b; font: 10px/1.4 Georgia, sans-serif; letter-spacing: .24em; }
+    .detail-title { margin: 0; color: #f1f0ed; font-family: "Songti SC", "Noto Serif SC", SimSun, serif; font-size: clamp(38px, 3vw, 55px); font-weight: 400; line-height: 1.27; letter-spacing: .055em; overflow-wrap: anywhere; }
+    .detail-title.is-long { font-size: clamp(34px, 2.35vw, 44px); line-height: 1.35; letter-spacing: .015em; }
+    .detail-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin: 28px 0 0; color: #d3d0ca; font-size: clamp(14px, .95vw, 17px); line-height: 1.6; letter-spacing: .025em; }
+    .detail-byline span + span { padding-left: 20px; border-left: 1px solid #2a2a2a; color: #a9a6a1; font: 11px/1.5 Georgia, sans-serif; letter-spacing: .09em; }
+    .detail-section-rule { height: 1px; margin: 77px 0 63px; background: #292929; }
+    .detail-meta { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(42px, 5vw, 95px); row-gap: 72px; }
+    .detail-meta + .detail-section-rule { margin: 80px 0 65px; }
+    .detail-meta div { min-width: 0; }
+    .detail-meta dt { margin-bottom: 15px; color: #a3a09b; font: 11px/1.4 Georgia, sans-serif; letter-spacing: .16em; }
+    .detail-meta dd { margin: 0; color: #eceae5; font-size: 14.5px; line-height: 1.6; letter-spacing: .02em; overflow-wrap: anywhere; }
+    .detail-meta dd.is-identifier { font-family: Georgia, serif; font-size: 15px; letter-spacing: .05em; }
+    .detail-synopsis { margin: 0; color: #b4b1ab; font-size: 16.5px; line-height: 1.95; letter-spacing: .025em; }
+    .detail-synopsis-label { margin: 0 0 35px; }
+    .detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 121px; }
+    .detail-action { min-height: 68px; padding: 15px 20px; border: 1px solid #393939; background: transparent; color: #ecebe8; font: 13px/1.4 "Noto Sans SC", "Microsoft YaHei", sans-serif; letter-spacing: .18em; cursor: pointer; transition: background .22s ease, color .22s ease, border-color .22s ease; }
+    .detail-action:hover:not(:disabled), .detail-action:focus-visible:not(:disabled) { background: #f0efeb; color: #090909; border-color: #f0efeb; }
+    .detail-action:disabled { opacity: .45; cursor: not-allowed; }
+    .detail-action-note { margin: 15px 0 0; color: #aaa7a2; font-size: 12px; line-height: 1.6; }
+    .detail-action-note[hidden] { display: none; }
+    .detail-response { margin-top: 28px; padding: 19px 22px; border: 1px solid #46423c; color: #dfdcd5; font-size: 13px; line-height: 1.7; }
+    .detail-response[hidden] { display: none; }
+    .detail-response strong { display: block; margin-bottom: 4px; font-size: 15px; font-weight: 500; }
+    .detail-response button { margin: 16px 18px 0 0; padding: 9px 0; border: 0; border-bottom: 1px solid currentColor; background: none; font-size: 12px; cursor: pointer; }
+    .receipt-shell { position: absolute; inset: 0; z-index: 7; overflow: auto; visibility: hidden; pointer-events: none; background: #030405; color: #eeede9; font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; scrollbar-color: #444 #030405; }
+    .receipt-shell::-webkit-scrollbar { width: 4px; }
+    .receipt-shell::-webkit-scrollbar-thumb { background: #444; }
+    .app.mode-receipt .receipt-shell { visibility: visible; pointer-events: auto; }
+    .receipt-shell button { color: inherit; cursor: pointer; }
+    .receipt-shell button:focus-visible { outline: 1px solid #f1f0eb; outline-offset: 5px; }
+    .receipt-rail { position: fixed; top: 0; bottom: 0; left: 0; width: clamp(70px, 4.8vw, 100px); border-right: 1px solid #242424; pointer-events: none; }
+    .receipt-rail span { display: block; margin: 48px auto; writing-mode: vertical-rl; font: 11px/1 Georgia, serif; letter-spacing: .35em; color: #7f7e7b; }
+    .receipt-layout { --receipt-rail-width: clamp(70px, 4.8vw, 100px); position: relative; display: flex; flex-direction: column; min-height: 100%; margin-left: var(--receipt-rail-width); }
+    .receipt-topbar { display: flex; justify-content: space-between; gap: 24px; padding: 13px clamp(42px, 4vw, 86px) 0; }
+    .receipt-back { padding: 0; border: 0; background: none; color: #a9a8a4 !important; font: 13px/1.6 "Noto Sans SC", sans-serif; letter-spacing: .045em; }
+    .receipt-back:hover { color: #f1f0ed !important; }
+    .receipt-id { color: #a8a6a4; font: 10px/1.45 Georgia, serif; letter-spacing: .22em; text-align: right; }
+    .receipt-id strong { display: block; margin-top: 4px; color: #eeeae5; font: 12px/1.4 "Noto Sans SC", sans-serif; letter-spacing: .05em; }
+    .receipt-head { margin: 2px auto 0; padding: 0 24px; text-align: center; transform: translateX(calc(var(--receipt-rail-width) / -2)); }
+    .receipt-signal { margin: 0; color: #009b53; font: 10px/1.5 Georgia, "Noto Sans SC", sans-serif; letter-spacing: .5em; animation: receipt-breathe 2.8s ease-in-out infinite; }
+    @keyframes receipt-breathe { 0%, 100% { opacity: .22; } 50% { opacity: 1; } }
+    .receipt-head h2 { margin: 21px 0 18px; color: #f1f0ed; font: 400 clamp(43px, 4.1vw, 65px)/1.35 "Songti SC", "Noto Serif SC", SimSun, serif; letter-spacing: .1em; }
+    .receipt-head > p:last-child { margin: 0; color: #aaa8a7; font: clamp(11px, .95vw, 15px)/1.6 Georgia, serif; letter-spacing: .075em; }
+    .receipt-board { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(42px, 7vw, 110px); row-gap: 0; width: min(940px, calc(100% - 100px)); margin: clamp(57px, 7.8vh, 74px) auto 0; padding: 32px clamp(38px, 3.2vw, 54px); border: 1px solid #1e1e1e; background: #090a0b; transform: translateX(calc(var(--receipt-rail-width) / -2)); }
+    .receipt-field { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; text-align: left; }
+    .receipt-field:nth-child(-n+2) { min-height: 190px; padding: 20px 0; }
+    .receipt-divider { grid-column: 1 / -1; height: 1px; background: #272727; }
+    .receipt-field:nth-child(n+4) { min-height: 150px; padding: 20px 0; }
+    .receipt-field-label { display: block; width: 100%; color: #aaa8a7; font: 11px/1.5 "Noto Sans SC", sans-serif; letter-spacing: .16em; }
+    .receipt-field-value { display: block; width: 100%; margin-top: 13px; color: #f0efeb; font: 400 clamp(23px, 1.9vw, 30px)/1.35 "Noto Sans SC", sans-serif; letter-spacing: .06em; overflow-wrap: anywhere; }
+    .receipt-field-sub { display: block; width: 100%; margin-top: 10px; color: #a5a3a1; font: 12px/1.5 Georgia, serif; letter-spacing: .04em; overflow-wrap: anywhere; }
+    .receipt-time { font-variant-numeric: tabular-nums; }
+    .receipt-actions { display: flex; justify-content: center; gap: 33px; width: min(940px, calc(100% - 100px)); margin: clamp(44px, 6vh, 66px) auto 46px; transform: translateX(calc(var(--receipt-rail-width) / -2)); }
+    .receipt-actions button { width: min(270px, 45%); min-height: 60px; padding: 12px; border: 1px solid #343434; background: transparent; color: #ecebe8; font: 12px/1.5 "Noto Sans SC", sans-serif; letter-spacing: .12em; }
+    .receipt-actions button:hover { border-color: #b8b6b2; background: #121212; }
+    .receipt-actions button:disabled { opacity: .45; cursor: not-allowed; }
+    .receipt-feedback { width: min(940px, calc(100% - 100px)); margin: -24px auto 35px; color: #d8d5cf; font-size: 13px; line-height: 1.7; text-align: center; transform: translateX(calc(var(--receipt-rail-width) / -2)); }
+    .receipt-feedback[hidden] { display: none; }
+    .receipt-feedback button { margin: 12px 13px 0; padding: 5px 0; border: 0; border-bottom: 1px solid currentColor; background: none; font-size: 12px; }
+    .receipt-footer { display: flex; justify-content: space-between; gap: 20px; margin-top: auto; padding: 13px clamp(42px, 4vw, 86px); border-top: 1px solid #222; color: #777572; font: 10px/1.4 Georgia, serif; letter-spacing: .15em; }
+    @media (max-height: 780px) and (min-width: 761px) {
+      .receipt-head h2 { margin-block: 14px 10px; }
+      .receipt-board { margin-top: 32px; padding-block: 20px; }
+      .receipt-field:nth-child(-n+2) { min-height: 160px; padding-block: 12px; }
+      .receipt-field:nth-child(n+4) { min-height: 120px; padding-block: 12px; }
+      .receipt-actions { margin-top: 26px; margin-bottom: 28px; }
+    }
+    @media (max-width: 760px) {
+      .receipt-rail { display: none; }
+      .receipt-layout { --receipt-rail-width: 0px; margin-left: 0; }
+      .receipt-topbar { padding-inline: 22px; }
+      .receipt-head { margin-top: 48px; }
+      .receipt-signal { letter-spacing: .22em; }
+      .receipt-head h2 { font-size: clamp(39px, 9vw, 55px); }
+      .receipt-board { width: calc(100% - 36px); grid-template-columns: 1fr; margin-top: 50px; padding: 20px 25px 26px; }
+      .receipt-field { min-height: 0 !important; padding: 20px 0 !important; border-bottom: 1px solid #272727; }
+      .receipt-divider { display: none; }
+      .receipt-field:last-child { border-bottom: 0; }
+      .receipt-actions { width: calc(100% - 36px); gap: 12px; margin-top: 28px; }
+      .receipt-actions button { width: 50%; }
+      .receipt-feedback { width: calc(100% - 36px); }
+      .receipt-footer { padding-inline: 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .receipt-signal { animation: none; } }
+    .loans-shell { position: absolute; inset: 0; z-index: 8; display: none; overflow-y: auto; overscroll-behavior: contain; background: #050606; color: #ebeae6; font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; scrollbar-color: #474846 #090a0a; }
+    .app.mode-loans .loans-shell { display: block; }
+    .loans-shell button { color: inherit; cursor: pointer; }
+    .loans-shell button:focus-visible { outline: 1px solid #eee9df; outline-offset: 5px; }
+    .loans-shell ::selection { color: #050606; background: #e8e5dc; }
+    .loans-layout { display: flex; flex-direction: column; min-height: 100%; padding: 0 clamp(34px, 4vw, 96px); border: 1px solid #1f2120; }
+    .loans-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1.35fr) minmax(0, 1fr); align-items: end; min-height: 240px; padding: 34px 0 42px; gap: 24px; }
+    .loans-header-side { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding-bottom: 7px; }
+    .loans-back { margin: 0 0 31px; padding: 0 0 5px; border: 0; border-bottom: 1px solid #555; background: transparent; color: #aaa9a5 !important; font: 12px/1.4 "Noto Sans SC", sans-serif; }
+    .loans-back:hover { color: #efeee9 !important; border-bottom-color: #efeee9; }
+    .loans-system-label, .loans-system-value { margin: 0; font: 11px/1.55 Georgia, "Noto Sans SC", sans-serif; letter-spacing: .13em; }
+    .loans-system-label { color: #979794; }
+    .loans-system-value { color: #d6d5d0; }
+    .loans-heading { align-self: center; text-align: center; }
+    .loans-heading p { margin: 0; color: #999995; font: 11px/1.5 Georgia, serif; letter-spacing: .34em; }
+    .loans-heading h1 { margin: 10px 0 8px; color: #f0efeb; font: 400 clamp(46px, 3.7vw, 67px)/1.22 "Songti SC", "Noto Serif SC", SimSun, serif; letter-spacing: .04em; }
+    .loans-count { align-self: end; text-align: right; padding-bottom: 1px; }
+    .loans-count p { margin: 0; color: #a5a6a2; font: 11px/1.5 Georgia, "Noto Sans SC", sans-serif; letter-spacing: .1em; }
+    .loans-count strong { display: block; margin-top: 14px; color: #f0efeb; font: 400 40px/1.2 Georgia, serif; font-variant-numeric: tabular-nums; }
+    .loans-tabs { display: flex; align-items: center; gap: clamp(22px, 2.7vw, 66px); min-height: 77px; padding: 13px 0; border-top: 1px solid #292b29; border-bottom: 1px solid #292b29; overflow-x: auto; scrollbar-width: none; }
+    .loans-tabs::-webkit-scrollbar { display: none; }
+    .loans-tab { flex: none; padding: 6px 0; border: 0; background: transparent; color: #929391 !important; font: 12px/1.5 "Noto Sans SC", sans-serif; letter-spacing: .09em; white-space: nowrap; }
+    .loans-tab:hover, .loans-tab[aria-selected="true"] { color: #f0efeb !important; }
+    .loans-tab[aria-selected="true"]::after { content: " →"; padding-left: 10px; }
+    .loans-message { position: sticky; top: 12px; z-index: 2; margin: 23px 0 -14px; padding: 15px 19px; border: 1px solid #464441; background: #171817; color: #e4ddd1; font-size: 13px; line-height: 1.65; }
+    .loans-message[hidden] { display: none; }
+    .loans-table { flex: 1; min-width: 0; padding-top: 39px; }
+    .loans-columns, .loans-row { display: grid; grid-template-columns: 13% minmax(0, 40%) 16% 14% minmax(0, 17%); column-gap: 0; }
+    .loans-columns { padding: 0 0 14px; border-bottom: 1px solid #333533; }
+    .loans-columns span, .loans-cell-label { color: #929491; font: 11px/1.5 Georgia, "Noto Sans SC", sans-serif; letter-spacing: .1em; }
+    .loans-row { min-height: 176px; padding: 34px 0 30px; border-bottom: 1px solid #292b29; }
+    .loans-row > * { min-width: 0; padding-right: clamp(10px, 1.5vw, 28px); }
+    .loans-number { color: #adaeaa; font: 12px/1.6 Georgia, serif; letter-spacing: .05em; overflow-wrap: anywhere; }
+    .loans-book-title { display: block; width: fit-content; max-width: 100%; margin: -3px 0 5px; padding: 0; border: 0; background: none; color: #f0efeb !important; font: 400 clamp(20px, 1.5vw, 27px)/1.35 "Songti SC", "Noto Serif SC", SimSun, serif; text-align: left; overflow-wrap: anywhere; }
+    .loans-book-title:hover { color: #dfc99f !important; }
+    .loans-book-sub { margin: 0; color: #aaa9a5; font: 12px/1.6 Georgia, "Noto Sans SC", sans-serif; overflow-wrap: anywhere; }
+    .loans-timeline .loans-cell-label, .loans-context .loans-cell-label { display: block; margin-bottom: 9px; }
+    .loans-date { display: block; color: #e9e8e4; font: 14px/1.6 "Noto Sans SC", sans-serif; font-variant-numeric: tabular-nums; }
+    .loans-secondary { display: block; margin-top: 5px; color: #aaa9a5; font: 12px/1.5 "Noto Sans SC", sans-serif; font-variant-numeric: tabular-nums; }
+    .loans-secondary.is-overdue { color: #e47268; }
+    .loans-status { display: inline-flex; align-items: center; max-width: 100%; gap: 7px; padding: 5px 8px; border: 1px solid currentColor; color: var(--status-color); font: 11px/1.4 "Noto Sans SC", sans-serif; white-space: nowrap; }
+    .loans-status::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .loans-status[data-status="pending"] { --status-color: #dfb258; }
+    .loans-status[data-status="onloan"] { --status-color: #43c18a; }
+    .loans-status[data-status="overdue"] { --status-color: #ed746a; }
+    .loans-status[data-status="returned"] { --status-color: #9c9e9b; }
+    .loans-status-note { display: block; margin-top: 12px; color: #d3bea0; font: 11px/1.5 "Noto Sans SC", sans-serif; }
+    .loans-context-value { margin: 0; color: #e8e7e3; font: 13px/1.55 "Noto Sans SC", sans-serif; overflow-wrap: anywhere; }
+    .loans-context-value.is-muted { color: #9b9c99; }
+    .loans-context-action { display: block; width: fit-content; margin-top: 10px; padding: 0 0 3px; border: 0; border-bottom: 1px solid currentColor; background: transparent; color: #e8e7e3 !important; font: 12px/1.5 "Noto Sans SC", sans-serif; text-align: left; }
+    .loans-context-action:hover { color: #dfc99f !important; }
+    .loans-empty { padding: 80px 0; color: #aaa9a5; text-align: center; font-size: 14px; }
+    .loans-footer { display: flex; justify-content: space-between; gap: 24px; margin-top: 70px; padding: 23px 0 26px; border-top: 1px solid #292b29; color: #898a87; font: 10px/1.5 Georgia, "Noto Sans SC", sans-serif; letter-spacing: .07em; }
+    @media (max-width: 1150px) {
+      .loans-layout { padding-inline: 28px; }
+      .loans-columns, .loans-row { grid-template-columns: 13% minmax(0, 34%) 17% 17% minmax(0, 19%); }
+      .loans-header { min-height: 213px; }
+      .loans-book-title { font-size: 21px; }
+    }
+    @media (max-width: 820px) {
+      .loans-layout { padding-inline: 22px; }
+      .loans-header { min-height: 0; grid-template-columns: 1fr auto; padding-block: 25px 28px; }
+      .loans-header-side { grid-column: 1 / -1; padding: 0; }
+      .loans-back { margin-bottom: 12px; }
+      .loans-heading { grid-column: 1; grid-row: 2; justify-self: start; text-align: left; }
+      .loans-heading h1 { font-size: 43px; }
+      .loans-count { grid-column: 2; grid-row: 2; }
+      .loans-count strong { font-size: 31px; }
+      .loans-tabs { gap: 23px; min-height: 66px; }
+      .loans-columns { display: none; }
+      .loans-table { padding-top: 0; }
+      .loans-row { grid-template-columns: 1fr 1fr; gap: 13px 20px; min-height: 0; padding: 28px 0; }
+      .loans-row > * { padding: 0; }
+      .loans-row .loans-number { grid-column: 1 / -1; }
+      .loans-book { grid-column: 1 / -1; }
+      .loans-context { grid-column: 1 / -1; }
+      .loans-footer { margin-top: 30px; }
+    }
+    @media (max-width: 740px) {
+      .app.mode-loans { min-height: 100dvh; height: 100dvh; }
+    }
+    @media (max-width: 520px) {
+      .loans-heading h1 { font-size: 35px; }
+      .loans-heading p, .loans-system-value { font-size: 9px; }
+      .loans-count p { max-width: 110px; }
+      .loans-book-title { font-size: 22px; }
+      .loans-row { grid-template-columns: 1.1fr 1fr; }
+      .loans-footer { flex-direction: column; gap: 5px; }
+    }
+    .detail-related { grid-column: 1 / -1; min-width: 0; margin-top: 108px; padding-top: 92px; border-top: 1px solid #222; }
+    .detail-related-heading { display: flex; align-items: end; justify-content: space-between; gap: 30px; margin-bottom: 72px; }
+    .detail-related-kicker { margin: 0; color: #aaa6a3; font: 13px/1.3 Georgia, sans-serif; letter-spacing: .32em; }
+    .detail-related-title { margin: 19px 0 0; color: #e9e8e4; font: 400 clamp(31px, 2.35vw, 41px)/1.35 "Songti SC", "Noto Serif SC", SimSun, serif; letter-spacing: .08em; }
+    .detail-related-all { padding: 0 0 9px; border: 0; border-bottom: 1px solid #4c4b49; background: none; color: #a8a6a3 !important; font: 12px/1.4 Georgia, sans-serif; letter-spacing: .09em; cursor: pointer; white-space: nowrap; }
+    .detail-related-all:hover { color: #f0efeb !important; border-bottom-color: #f0efeb; }
+    .detail-related-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(26px, 3vw, 52px); }
+    .detail-related-item { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; min-width: 0; padding: 0; border: 0; background: none; color: #e9e8e4; text-align: left; cursor: pointer; }
+    .detail-related-cover { display: grid; place-items: center; width: 100%; aspect-ratio: .75; border: 1px solid #29292b; background: #0c0c0e; color: #57575a; font: 12px/1.4 Georgia, sans-serif; letter-spacing: .12em; transition: border-color .2s ease, background .2s ease; }
+    .detail-related-item:hover .detail-related-cover, .detail-related-item:focus-visible .detail-related-cover { border-color: #85837f; background: #111113; }
+    .detail-related-book-title { display: block; margin-top: 24px; color: #e9e8e4; font: 400 clamp(17px, 1.24vw, 22px)/1.45 "Songti SC", "Noto Serif SC", SimSun, serif; }
+    .detail-related-book-subtitle { display: block; margin-top: 6px; color: #8e8c89; font: 12px/1.5 Georgia, sans-serif; letter-spacing: .1em; }
+    .detail-shell ::selection { color: #050505; background: #e7e5df; }
+    @media (max-width: 1700px) {
+      .detail-page { width: calc(100% - 180px); margin: 36px 0 0 125px; grid-template-columns: 35% minmax(0, 65%); gap: 0; }
+      .detail-art { padding-top: 65px; }
+      .detail-availability { margin-top: 70px; }
+      .detail-section-rule { margin: 43px 0 36px; }
+      .detail-meta { row-gap: 29px; }
+      .detail-meta + .detail-section-rule { margin: 43px 0 36px; }
+      .detail-synopsis { font-size: 14.5px; }
+      .detail-synopsis-label { margin-bottom: 28px; }
+      .detail-actions { margin-top: 42px; }
+      .detail-related { margin-top: 70px; padding-top: 66px; }
+      .detail-related-heading { margin-bottom: 50px; }
+      .detail-related-list { gap: 25px; }
+    }
+    @media (max-width: 1200px) {
+      .detail-page { width: calc(100% - 150px); margin-left: calc(clamp(70px, 4.8vw, 100px) + 55px); grid-template-columns: 35% minmax(0, 65%); gap: 0; }
+      .detail-art { padding-inline: clamp(18px, 3.2vw, 40px); }
+    }
+    @media (max-width: 850px) {
+      .detail-rail { display: none; }
+      .detail-topbar { margin-left: 0; padding: 20px 6vw 0; }
+      .detail-code { display: none; }
+      .detail-page { width: 88%; margin: 58px auto 0; grid-template-columns: 1fr; gap: 48px; }
+      .detail-art { display: flex; flex-direction: column; align-items: center; padding: 0; }
+      .detail-cover { max-width: 290px; }
+      .detail-availability { margin-top: 28px; }
+      .detail-main { grid-row: 1; }
+      .detail-section-rule { margin: 35px 0; }
+      .detail-meta { row-gap: 26px; }
+      .detail-actions { margin-top: 38px; }
+      .detail-related { grid-row: 3; margin-top: 60px; padding-top: 54px; }
+      .detail-related-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px; }
+    }
+    @media (max-width: 520px) {
+      .detail-page { margin-top: 38px; }
+      .detail-title { font-size: 36px; }
+      .detail-title.is-long { font-size: 30px; }
+      .detail-byline { gap: 10px; font-size: 15px; }
+      .detail-byline span + span { padding-left: 12px; font-size: 10px; }
+      .detail-meta { column-gap: 20px; }
+      .detail-meta dt { font-size: 10px; }
+      .detail-meta dd { font-size: 13px; }
+      .detail-meta dd.is-identifier { font-size: 13px; }
+      .detail-synopsis { font-size: 13px; }
+      .detail-actions { grid-template-columns: 1fr; gap: 12px; }
+      .detail-related-heading { align-items: start; margin-bottom: 34px; }
+      .detail-related-title { font-size: 28px; }
+      .detail-related-all { margin-top: 35px; font-size: 10px; }
+      .detail-related-list { gap: 25px 14px; }
+      .detail-related-cover { font-size: 9px; }
+      .detail-related-book-title { margin-top: 12px; font-size: 14px; }
+      .detail-related-book-subtitle { font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .detail-action { transition: none; } }
     .entry-cover { display: none; position: fixed; inset: 0; z-index: 10; background: #030405; pointer-events: none; }
+    .app.mode-search .visual { inset: 0; }
+    .app.mode-search .rail, .app.mode-search .copy { opacity: 0; pointer-events: none; transition: opacity .42s ease; }
+    .app.mode-search .home-workbench { opacity: 0; pointer-events: none; transition: opacity .42s ease; }
+    .search-shell { position: absolute; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; color: #e0e0e0; font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+    .app.mode-search .search-shell { visibility: visible; }
+    .search-back { position: absolute; left: 3.2%; top: 4%; border: 0; border-bottom: 1px solid #777; padding: 7px 0; background: transparent; color: #aaa; font: 14px Georgia, serif; letter-spacing: .18em; opacity: 0; pointer-events: none; cursor: pointer; }
+    .app.search-settled .search-back, .app.mode-results .search-back { opacity: 1; pointer-events: auto; }
+    .search-back:hover, .search-back:focus-visible { color: #eee; border-bottom-color: #ddd; }
+    .search-fragments { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease .75s; }
+    .app.search-settled .search-fragments { opacity: 1; }
+    .app.mode-results .search-fragments { opacity: 0; transition-delay: 0s; }
+    .search-fragments span { position: absolute; writing-mode: vertical-rl; font: 19px/1.4 "Songti SC", serif; letter-spacing: .18em; color: #aaa; }
+    .search-fragments span:nth-child(1) { left: 16%; top: 12%; }
+    .search-fragments span:nth-child(2) { left: 27%; top: 31%; font-size: 16px; color: #777; }
+    .search-fragments span:nth-child(3) { left: 18%; top: 56%; }
+    .search-fragments span:nth-child(4) { right: 13%; top: 14%; }
+    .search-fragments span:nth-child(5) { right: 15%; top: 48%; }
+    .search-fragments span:nth-child(6) { right: 27%; top: 25%; font-size: 15px; color: #777; }
+    .search-form { position: absolute; left: 50%; top: 50%; width: min(530px, 48vw); transform: translate(-50%, -50%); display: flex; align-items: center; border-bottom: 1px solid #999; opacity: 0; pointer-events: none; transition: left 1s ease, top 1s ease, width 1s ease, transform 1s ease, opacity .45s ease, border-color .2s ease; }
+    .app.search-settled .search-form, .app.mode-results .search-form { opacity: 1; pointer-events: auto; }
+    .search-form:focus-within { border-bottom-color: #e0e0e0; }
+    .search-input { flex: 1; width: 0; height: 48px; border: 0; outline: 0; background: transparent; color: #e0e0e0; font: 19px "Songti SC", serif; letter-spacing: .12em; }
+    .search-input::-webkit-search-cancel-button, .search-input::-webkit-search-decoration, .search-input::-ms-clear { display: none; }
+    .search-input::placeholder { color: #888; opacity: 1; }
+    .search-submit { width: 34px; height: 42px; padding: 0; border: 0; background: transparent; color: #ddd; font: 28px Georgia, serif; cursor: pointer; }
+    .app.mode-results .search-form { left: 39%; top: 5%; width: 57%; transform: none; }
+    .results-panel { position: absolute; left: 39%; right: 4%; top: 17%; bottom: 3%; overflow: auto; scrollbar-color: #555 transparent; opacity: 0; pointer-events: none; }
+    .app.mode-results.results-ready .results-panel { opacity: 1; pointer-events: auto; }
+    .results-meta { margin: 0 0 12px; color: #888; font: 14px "Noto Sans SC", sans-serif; letter-spacing: .1em; }
+    .book-row { display: grid; grid-template-columns: 110px minmax(0,1fr) 110px; gap: 28px; min-height: 172px; padding: 16px 0; border-bottom: 1px solid #888; opacity: 0; transition: opacity .42s ease; }
+    .app.mode-results.results-ready .book-row { opacity: 1; }
+    .book-row:nth-of-type(2) { transition-delay: .11s; } .book-row:nth-of-type(3) { transition-delay: .22s; } .book-row:nth-of-type(4) { transition-delay: .33s; } .book-row:nth-of-type(5) { transition-delay: .44s; } .book-row:nth-of-type(6) { transition-delay: .55s; }
+    .book-cover { width: 110px; height: 140px; background: var(--cover, #999); border-radius: 2px; }
+    .book-row h2 { margin: 0 0 8px; color: #e5e5e5; font-size: 20px; font-weight: 500; }
+    .book-row p { margin: 4px 0; color: #aaa; font-size: 13px; line-height: 1.5; }
+    .book-row p span { display: inline-block; width: 58px; color: #888; }
+    .book-status { position: relative; align-self: center; display: flex; min-height: 72px; flex-direction: column; align-items: center; justify-content: center; color: #22b66f; font-size: 16px; text-align: center; }
+    .book-status::before { content: ""; position: absolute; top: 50%; left: -14px; width: 1px; height: 72px; background: #777; transform: translateY(-50%); }
+    .book-status.is-exhausted { color: #c47e09; }
+    .book-status small { display: block; margin-bottom: 6px; color: #888; font-size: 12px; }
+    .stream-nodes { position: absolute; left: 0; top: 0; width: 36%; height: 100%; opacity: 0; }
+    .app.mode-results .stream-nodes { opacity: 1; }
+    .stream-node { position: absolute; left: var(--x); top: var(--y); width: 33px; height: 33px; border: 1px solid rgba(220,220,220,.6); border-radius: 50%; transform: translate(-50%,-50%); opacity: 0; transition: opacity .42s ease; }
+    .stream-node::after { content: ""; position: absolute; width: 11px; height: 11px; left: 10px; top: 10px; background: #ddd; border-radius: 50%; }
+    .app.mode-results.results-ready .stream-node { opacity: 1; }
+    .stream-node:nth-child(2) { transition-delay: .11s; } .stream-node:nth-child(3) { transition-delay: .22s; } .stream-node:nth-child(4) { transition-delay: .33s; } .stream-node:nth-child(5) { transition-delay: .44s; }
+    .app.mode-results:not(.results-ready) .book-row, .app.mode-results:not(.results-ready) .stream-node { transition: none; }
+    @media (max-width: 740px) {
+      .search-form { width: 76%; } .app.mode-results .search-form { left: 7%; width: 86%; top: 6%; }
+      .results-panel { left: 7%; right: 7%; top: 19%; } .stream-nodes { display: none; }
+      .book-row { grid-template-columns: 72px minmax(0,1fr); gap: 14px; } .book-cover { width: 72px; height: 100px; }
+      .book-row h2 { font-size: 16px; } .book-status { grid-column: 2; font-size: 13px; } .book-status::before { left: -7px; } .book-row p { font-size: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .search-shell *, .app.mode-search .rail, .app.mode-search .copy { transition-duration: 0s !important; transition-delay: 0s !important; } }
     html.library-entry .entry-cover { display: block; opacity: 1; }
     html.library-entry.entry-ready .entry-cover { opacity: 0; transition: opacity .28s ease-out; }
     html.library-entry .rail,
     html.library-entry .copy { opacity: 0; transition: opacity .62s ease; }
     html.library-entry.entry-ui-visible .rail,
     html.library-entry.entry-ui-visible .copy { opacity: 1; }
+    html.library-entry .home-workbench { opacity: 0; transition: opacity .62s ease; }
+    html.library-entry.entry-ui-visible .home-workbench { opacity: 1; }
     @media (max-height: 780px) and (min-width: 741px) {
       .rail { padding-top: 27px; padding-bottom: 22px; }
       .brand-rule { margin-top: 22px; }
       .nav { margin-top: 24px; }
       .nav-item { min-height: 76px; }
       .copy { top: 20%; }
+      .home-workbench { top: 31px; }
+      .home-workbench h1 { margin-top: 20px; font-size: clamp(27px, 2vw, 32px); }
+      .workbench-search { margin-top: 30px; }
+      .workbench-loans { margin-top: 29px; padding-top: 22px; }
+      .workbench-featured { margin-top: 27px; padding-top: 30px; }
+      .featured-title { margin-top: 25px; font-size: 30px; }
+      .featured-description { margin-top: 25px; }
+      .featured-footer { margin-top: 31px; }
     }
     @media (max-width: 1100px) and (min-width: 741px) {
       :root { --rail-left: 22px; --rail-width: 252px; }
@@ -210,10 +651,11 @@
       .nav-item[aria-current="page"]::before { left: -29px; }
       .copy { left: 310px; width: 260px; }
       .visual { left: 29%; }
+      .home-workbench { left: 310px; width: min(450px, calc(100vw - 334px)); }
     }
     @media (max-width: 740px) {
       body { overflow: auto; }
-      .app { min-height: 690px; }
+      .app { min-height: 900px; height: max(100dvh, 900px); }
       .rail {
         left: 0; top: 0; bottom: auto; width: 100%; height: 145px;
         padding: 20px 22px 0;
@@ -251,18 +693,38 @@
       .copy-en { margin-top: 20px; font-size: 11px; line-height: 1.55; }
       .visual { inset: 275px 0 0 0; }
       .app::after { display: none; }
+      .home-workbench { left: 7%; top: 169px; width: 86%; }
+      .home-workbench h1 { margin-top: 18px; font-size: clamp(19px, 5vw, 28px); line-height: 1.5; white-space: normal; }
+      .workbench-subtitle { font-size: 11px; }
+      .workbench-search { margin-top: 26px; }
+      .workbench-label, .workbench-row h2 { font-size: 16px; }
+      .workbench-search-form { margin-top: 8px; }
+      .workbench-search-input { height: 40px; font-size: 16px; }
+      .workbench-search-submit { height: 40px; }
+      .workbench-loans { margin-top: 23px; padding-top: 19px; }
+      .workbench-loan-summary { font-size: 12px; white-space: normal; line-height: 1.6; }
+      .workbench-loan-summary span + span::before { margin: 0 6px; }
+      .workbench-featured { margin-top: 21px; padding-top: 24px; }
+      .workbench-featured .workbench-row p { margin-right: 0; font-size: 11px; }
+      .featured-title { margin-top: 18px; font-size: 27px; }
+      .featured-meta { margin-top: 10px; font-size: 12px; }
+      .featured-description { margin-top: 18px; font-size: 13px; }
+      .featured-footer { margin-top: 20px; }
+      .workbench-link, .featured-availability { font-size: 12px; }
     }
     @media (prefers-reduced-motion: reduce) {
       html.library-entry .entry-cover,
       html.library-entry .rail,
       html.library-entry .copy { transition: none; }
+      html.library-entry .home-workbench { transition: none; }
       .copy-content, .nav-item { transition-duration: 0s; }
     }
   </style>
+  <link rel="stylesheet" href="library-theme.css">
 </head>
-<body>
+<body class="library-page">
   <div class="entry-cover" aria-hidden="true"></div>
-  <main class="app" aria-label="中山大学图书馆数字系统">
+  <main class="app view-overview" aria-label="中山大学图书馆数字系统">
     <div class="visual" id="visual" aria-hidden="true">
       <div class="visual-fallback">THREE-DIMENSIONAL GUIDE UNAVAILABLE</div>
     </div>
@@ -296,7 +758,228 @@
         <p class="copy-en" id="subline">IN A LARGER<br>KNOWLEDGE COORDINATE<br>MEET THE WORLD ANEW.</p>
       </div>
     </section>
+    <section class="home-workbench" id="home-workbench" aria-labelledby="workbench-title">
+      <header class="workbench-intro">
+        <div class="workbench-mark" aria-hidden="true"></div>
+        <h1 id="workbench-title">在知识的坐标中，与下一本书相遇。</h1>
+        <p class="workbench-subtitle">MEET THE WORLD ANEW.</p>
+      </header>
+      <section class="workbench-search" aria-labelledby="workbench-search-title">
+        <h2 class="workbench-label" id="workbench-search-title">图书检索</h2>
+        <form class="workbench-search-form" id="workbench-search-form" role="search">
+          <input class="workbench-search-input" id="workbench-search-input" type="search" placeholder="搜索书名、作者或编号" aria-label="搜索书名、作者或编号" autocomplete="off">
+          <button class="workbench-search-submit" type="submit" aria-label="提交图书检索">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+          </button>
+        </form>
+      </section>
+      <section class="workbench-section workbench-loans" aria-labelledby="workbench-loans-title">
+        <div class="workbench-row">
+          <h2 id="workbench-loans-title">我的借阅</h2>
+          <button class="workbench-link" id="workbench-loans-link" type="button">查看借阅</button>
+        </div>
+        <p class="workbench-loan-summary" id="workbench-loan-summary" aria-label="已借 2/5 册，逾期 1 册，待取书 1 册"><span>已借 2/5 册</span><span>逾期 1</span><span>待取书 1</span></p>
+      </section>
+      <section class="workbench-section workbench-featured" aria-labelledby="workbench-featured-title">
+        <div class="workbench-row">
+          <h2 id="workbench-featured-title">馆员精选</h2>
+          <p lang="en">STAFF PICKS</p>
+        </div>
+        <h3 class="featured-title">机器学习</h3>
+        <p class="featured-meta">周志华 著&nbsp;&nbsp;·&nbsp;&nbsp;清华大学出版社&nbsp;&nbsp;·&nbsp;&nbsp;TP181/950</p>
+        <p class="featured-description">从问题与方法出发，走近机器学习的核心思想。</p>
+        <div class="workbench-row featured-footer">
+          <span class="featured-availability">在馆 3 册</span>
+          <button class="workbench-link" id="workbench-featured-link" type="button">查看馆藏</button>
+        </div>
+      </section>
+    </section>
+    <section class="search-shell" id="search-shell" aria-label="图书检索界面">
+      <button class="search-back" id="search-back" type="button">← 返回总览</button>
+      <div class="search-fragments" aria-hidden="true"><span>人类的精神生活史</span><span>算法与文明</span><span>时间的秩序</span><span>计算机科学导论</span><span>文化与社会</span><span>知识与世界</span></div>
+      <form class="search-form" id="search-form" role="search">
+        <input class="search-input" id="search-input" type="search" placeholder="搜索图书、作者、主题…" aria-label="搜索图书、作者、主题" autocomplete="off">
+        <button class="search-submit" type="submit" aria-label="提交搜索">→</button>
+      </form>
+      <div class="stream-nodes" id="stream-nodes" aria-hidden="true"></div>
+      <div class="results-panel" id="results-panel" aria-live="polite"></div>
+    </section>
+    <section class="detail-shell" id="detail-shell" aria-label="图书详情与借阅申请">
+      <div class="detail-rail" aria-hidden="true"><span>COLLECTIONS · ARCHIVE</span></div>
+      <header class="detail-topbar">
+        <button class="detail-back" id="detail-back" type="button" aria-label="返回检索结果">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="vertical-align:-3px;margin-right:12px"><path d="M19 12H5m7-7-7 7 7 7"/></svg>返回检索 · BACK TO SEARCH
+        </button>
+        <div class="detail-tools">
+          <div class="detail-code">ACCESS CODE<strong id="detail-code">SYS-LIB-TP181</strong></div>
+          <button class="detail-save" id="detail-save" type="button" aria-label="加入书单（演示）" aria-pressed="false" title="加入书单（演示）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h14v17l-7-4.8-7 4.8z"/></svg></button>
+        </div>
+      </header>
+      <div class="detail-page">
+        <aside class="detail-art" aria-label="图书封面与馆藏状态">
+          <div class="detail-cover" id="detail-cover" role="img" aria-label="机器学习示意封面">
+            <span class="detail-cover-index" id="detail-cover-index">0950</span>
+            <span class="detail-cover-title" id="detail-cover-title" aria-hidden="true">机器学习</span>
+            <span class="detail-cover-subtitle" id="detail-cover-subtitle" aria-hidden="true">MACHINE LEARNING</span>
+          </div>
+          <div class="detail-availability" aria-live="polite">
+            <div class="detail-small-label">CURRENT STATUS / 馆藏状态</div>
+            <div class="detail-available-line" id="detail-available-line">在馆 3 册 · 可申请</div>
+          </div>
+        </aside>
+        <article class="detail-main">
+          <p class="detail-work-label">THE WORK / 馆藏书籍</p>
+          <h1 class="detail-title" id="detail-title">机器学习</h1>
+          <p class="detail-byline"><span id="detail-author">周志华 著</span><span id="detail-press-en">TSINGHUA UNIVERSITY PRESS</span></p>
+          <div class="detail-section-rule" aria-hidden="true"></div>
+          <dl class="detail-meta">
+            <div><dt>PUBLISHER / 出版社</dt><dd id="detail-publisher">清华大学出版社</dd></div>
+            <div><dt>CALL NUMBER / 索书号</dt><dd class="is-identifier" id="detail-call">TP181 / 950</dd></div>
+            <div><dt>ISBN / 国际标准书号</dt><dd class="is-identifier" id="detail-isbn">978-7-302-42328-7</dd></div>
+            <div><dt>YEAR &amp; PAGES / 出版年份与页数</dt><dd id="detail-year-pages">2016 · 425 Pages</dd></div>
+          </dl>
+          <div class="detail-section-rule" aria-hidden="true"></div>
+          <section aria-labelledby="detail-synopsis-label">
+            <h2 class="detail-small-label detail-synopsis-label" id="detail-synopsis-label">SYNOPSIS / 内容简介</h2>
+            <p class="detail-synopsis" id="detail-synopsis">本书是机器学习领域的入门教材，旨在介绍机器学习的基础知识。全书共16章，大致分为三个部分：第一部分介绍机器学习的基础知识；第二部分讨论一些经典且常用的机器学习方法；第三部分介绍机器学习进阶内容。书中尽可能避免艰深的数学描述，转而通过形象的语言和具体的实例，使读者能够从宏观上把握机器学习的核心思想与方法论。</p>
+          </section>
+          <div class="detail-actions">
+            <button class="detail-action" id="detail-borrow" type="button">申请借阅 · BORROW</button>
+            <button class="detail-action" id="detail-reserve" type="button">图书预约 · RESERVE</button>
+          </div>
+          <p class="detail-action-note" id="detail-action-note" hidden></p>
+          <div class="detail-response" id="detail-response" role="status" aria-live="polite" hidden></div>
+        </article>
+        <section class="detail-related" aria-labelledby="detail-related-label">
+          <header class="detail-related-heading">
+            <div>
+              <p class="detail-related-kicker">SIMILAR READINGS</p>
+              <h2 class="detail-related-title" id="detail-related-label">相关推荐阅读</h2>
+            </div>
+            <button class="detail-related-all" id="detail-related-all" type="button" aria-label="返回检索查看演示馆藏">VIEW ALL 全部推荐</button>
+          </header>
+          <div class="detail-related-list" id="detail-related-list"></div>
+        </section>
+      </div>
+    </section>
+    <section class="receipt-shell" id="receipt-shell" aria-label="借阅申请回执">
+      <div class="receipt-rail" aria-hidden="true"><span>COLLECTIONS · ARCHIVE</span></div>
+      <div class="receipt-layout">
+        <header class="receipt-topbar">
+          <button class="receipt-back" id="receipt-back" type="button">← 返回详情 · BACK TO DETAIL</button>
+          <div class="receipt-id">RESERVATION ID<strong id="receipt-id">#RES-2026-X881</strong></div>
+        </header>
+        <div class="receipt-head">
+          <p class="receipt-signal">PROCESSING SUCCESSFUL / 借阅预约成功</p>
+          <h2>确认借阅受理</h2>
+          <p>RESERVATION CONFIRMED. SYSTEM ARCHIVAL IN PROGRESS.</p>
+        </div>
+        <div class="receipt-board" aria-label="申请信息">
+          <div class="receipt-field"><span class="receipt-field-label">书名 / BOOK TITLE</span><strong class="receipt-field-value" id="receipt-book">机器学习</strong><span class="receipt-field-sub" id="receipt-book-en">MACHINE LEARNING</span></div>
+          <div class="receipt-field"><span class="receipt-field-label">取书地点 / PICKUP DESK</span><strong class="receipt-field-value">北馆 A-04 柜台</strong><span class="receipt-field-sub">NORTH LIBRARY · DESK A-04</span></div>
+          <div class="receipt-divider" aria-hidden="true"></div>
+          <div class="receipt-field"><span class="receipt-field-label">索书号 / CALL NUMBER</span><strong class="receipt-field-value" id="receipt-call">TP181 / 950</strong><span class="receipt-field-sub" id="receipt-call-en">CALL NUMBER · TP181 / 950</span></div>
+          <div class="receipt-field"><span class="receipt-field-label">剩余保留时长 / HOLD TIME REMAINING</span><strong class="receipt-field-value receipt-time" id="receipt-countdown">02:00:00</strong><span class="receipt-field-sub" id="receipt-deadline">HOLD UNTIL NOV 16, 2026 · 20:00</span></div>
+        </div>
+        <div class="receipt-actions">
+          <button id="receipt-cancel" type="button">取消借阅 · CANCEL REQUEST</button>
+          <button id="receipt-loans" type="button">我的借阅 · MY LOANS</button>
+        </div>
+        <div class="receipt-feedback" id="receipt-feedback" role="status" aria-live="polite" hidden></div>
+        <footer class="receipt-footer"><span>SYSU LIBRARY ARCHIVE SYSTEM v2.4 &nbsp; | &nbsp; CONFIRMATION PAGE</span><span>交互原型 · 未接入数据库</span></footer>
+      </div>
+    </section>
+    <section class="loans-shell" id="loans-shell" aria-labelledby="loans-title" inert>
+      <div class="loans-layout">
+        <header class="loans-header">
+          <div class="loans-header-side">
+            <button class="loans-back" id="loans-back" type="button">← 返回总览 · BACK</button>
+            <p class="loans-system-label">ARCHIVE ACCESS</p>
+            <p class="loans-system-value">SYSTEM NODE: LIBRARY PREVIEW</p>
+            <p class="loans-system-value">USER: DEMO READER</p>
+          </div>
+          <div class="loans-heading">
+            <p>PERSONAL ARCHIVES</p>
+            <h1 id="loans-title">我的借阅</h1>
+            <p>MY BORROWINGS</p>
+          </div>
+          <div class="loans-count"><p>TOTAL RECORDS / 记录总数</p><strong id="loans-total">00</strong></div>
+        </header>
+        <nav class="loans-tabs" id="loans-tabs" aria-label="借阅状态筛选">
+          <button class="loans-tab" type="button" data-filter="all" aria-selected="true">全部 / ALL</button>
+          <button class="loans-tab" type="button" data-filter="pending" aria-selected="false">待取书 / READY</button>
+          <button class="loans-tab" type="button" data-filter="onloan" aria-selected="false">借阅中 / ON LOAN</button>
+          <button class="loans-tab" type="button" data-filter="overdue" aria-selected="false">已逾期 / OVERDUE</button>
+          <button class="loans-tab" type="button" data-filter="returned" aria-selected="false">已归还 / RETURNED</button>
+        </nav>
+        <p class="loans-message" id="loans-message" role="status" aria-live="polite" hidden></p>
+        <div class="loans-table">
+          <div class="loans-columns" aria-hidden="true"><span>编号 / LOAN NO.</span><span>书籍详情 / PUBLICATION</span><span>关键时间 / TIMELINE</span><span>状态 / STATUS</span><span>地点与操作 / NOTICE</span></div>
+          <div id="loans-rows" aria-live="polite"></div>
+        </div>
+        <footer class="loans-footer"><span>© SYSU LIBRARY ARCHIVE SYSTEM · WEB PREVIEW</span><span>演示记录仅供页面预览 · 未接入数据库</span></footer>
+      </div>
+    </section>
+    <section class="home-workbench staff-workbench" id="staff-workbench" aria-labelledby="staff-workbench-title" inert>
+      <header class="workbench-intro">
+        <div class="workbench-mark" aria-hidden="true"></div>
+        <h1 id="staff-workbench-title">让每一次借还，都有清晰的记录。</h1>
+        <p class="workbench-subtitle">LIBRARY STAFF WORKSPACE.</p>
+      </header>
+      <section class="workbench-section staff-workbench-section">
+        <div class="workbench-row"><h2>借还办理</h2><button class="workbench-link" data-staff-open="checkout" type="button">进入办理</button></div>
+        <p class="staff-workbench-note">检索图书或扫描副本，办理借出、归还与逾期提醒。</p>
+        <div class="staff-workbench-links"><button type="button" data-staff-open="checkout">借书办理</button><button type="button" data-staff-open="checkin">还书办理</button><button type="button" data-staff-open="overdue">逾期提醒</button></div>
+      </section>
+      <section class="workbench-section staff-workbench-section"><div class="workbench-row"><h2>当前身份</h2><span>馆员 · ADMIN-01</span></div><p class="staff-workbench-note">网页交互预览 · 使用独立演示数据</p></section>
+    </section>
+    <section class="circulation-shell" id="circulation-shell" aria-labelledby="circulation-title" inert>
+      <div class="circulation-layout">
+        <header class="circulation-header">
+          <div class="circulation-access"><button class="circulation-back" id="circulation-back" type="button">← 返回工作台 · BACK TO DASHBOARD</button><p>STAFF ACCESS</p><p>当前馆员：ADMIN-01</p></div>
+          <div class="circulation-heading"><h1 id="circulation-title">借还办理</h1><p>CIRCULATION DESK</p></div>
+          <div class="circulation-total"><span>有效申请 / VALID REQUESTS</span><strong id="circulation-total">00</strong></div>
+        </header>
+        <form class="circulation-search" id="circulation-search" role="search">
+          <label for="circulation-query">图书检索 / SEARCH</label>
+          <div><input id="circulation-query" type="search" value="机器学习" placeholder="书名、索书号或副本编号" autocomplete="off" aria-describedby="circulation-search-hint"><p id="circulation-search-hint">支持书名、索书号或副本编号</p></div>
+          <button class="circulation-primary" id="circulation-search-button" type="submit">查询 / SEARCH</button>
+        </form>
+        <div id="circulation-book"></div>
+        <nav class="circulation-tabs" id="circulation-tabs" aria-label="当前图书的办理分类">
+          <button type="button" data-tab="checkout" aria-pressed="true">借书办理 / CHECK OUT <span>(00)</span></button>
+          <button type="button" data-tab="checkin" aria-pressed="false">还书办理 / CHECK IN <span>(00)</span></button>
+          <button type="button" data-tab="overdue" aria-pressed="false">逾期提醒 / OVERDUE <span>(00)</span></button>
+        </nav>
+        <p class="circulation-feedback" id="circulation-feedback" role="status" aria-live="polite" hidden></p>
+        <div class="circulation-records" id="circulation-records" aria-live="polite"></div>
+        <div class="circulation-pagination" id="circulation-pagination" hidden></div>
+        <footer class="circulation-footer"><span>SYSU LIBRARY · STAFF CONSOLE</span><span>网页演示 · 操作仅保存于本机预览数据</span></footer>
+      </div>
+    </section>
+    <dialog class="circulation-dialog" id="circulation-dialog" aria-labelledby="circulation-dialog-title">
+      <form id="circulation-action-form" novalidate>
+        <h2 id="circulation-dialog-title"></h2><p class="circulation-dialog-subtitle" id="circulation-dialog-subtitle"></p>
+        <p class="circulation-dialog-intro" id="circulation-dialog-intro"></p>
+        <div id="circulation-dialog-fields"></div>
+        <p class="circulation-dialog-error" id="circulation-dialog-error" role="alert" hidden></p>
+        <div class="circulation-dialog-actions"><button type="button" id="circulation-dialog-cancel">取消 / CANCEL</button><button class="circulation-primary" id="circulation-dialog-confirm" type="submit">确认 / CONFIRM</button></div>
+      </form>
+    </dialog>
   </main>
+  <button class="theme-switch" type="button" data-theme-toggle aria-label="切换到亮色模式" aria-pressed="false">
+    <svg class="theme-icon-sun" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6.1 6.1l2.9 2.9M23 23l2.9 2.9M25.9 6.1 23 9M9 23l-2.9 2.9"/></svg>
+    <svg class="theme-icon-moon" viewBox="0 0 32 32" aria-hidden="true"><path d="M25.5 22.5A11.5 11.5 0 0 1 9.5 6.5 11.5 11.5 0 1 0 25.5 22.5Z"/></svg>
+  </button>
+
+  <dialog class="library-message-dialog" id="library-message-dialog" aria-labelledby="library-message-title" aria-describedby="library-message-body">
+    <h2 id="library-message-title"></h2>
+    <p class="library-message-subtitle" id="library-message-subtitle"></p>
+    <p class="library-message-body" id="library-message-body"></p>
+    <dl class="library-message-meta" id="library-message-meta" hidden></dl>
+    <div class="library-message-actions" id="library-message-actions"></div>
+  </dialog>
+  <script src="library-dialog.js"></script>
 
   <script>
     // Flat interface and navigation are intentionally independent of the 3D canvas.
@@ -311,7 +994,30 @@
         profile: ["你的阅读轨迹\n从这里延展。", "YOUR READING PATH\nCONTINUES HERE."]
       };
       const nav = document.getElementById('nav');
+      const app = document.querySelector('.app');
+      const isAdmin = new URLSearchParams(window.location.search).get('role') === 'admin';
+      window.libraryRole = isAdmin ? 'admin' : 'reader';
+      if (isAdmin) {
+        app.classList.add('role-admin');
+        document.getElementById('home-workbench').inert = true;
+        document.getElementById('staff-workbench').inert = false;
+        Object.assign(views, {
+          overview: ['让每一次借还\n都有清晰的记录。', 'LIBRARY STAFF\nWORKSPACE.'],
+          circulation: ['准确核对\n从容办理。', 'LIBRARY\nCIRCULATION.'],
+          collections: ['馆藏管理\n即将继续设计。', 'COLLECTIONS\nDESIGN IN PROGRESS.'],
+          readers: ['读者管理\n即将继续设计。', 'READERS\nDESIGN IN PROGRESS.'],
+          records: ['记录查询\n即将继续设计。', 'RECORDS\nDESIGN IN PROGRESS.']
+        });
+        nav.replaceChildren(...[['overview', '工作台', 'Dashboard'], ['circulation', '借还办理', 'Circulation'], ['collections', '馆藏管理', 'Collections'], ['readers', '读者管理', 'Readers'], ['records', '记录查询', 'Records']].map(([view, zh, en], index) => {
+          const button = document.createElement('button');
+          button.className = 'nav-item'; button.type = 'button'; button.dataset.view = view;
+          [['nav-num', String(index + 1).padStart(2, '0')], ['nav-zh', zh], ['nav-en', en]].forEach(([className, text]) => { const span = document.createElement('span'); span.className = className; span.textContent = text; button.append(span); });
+          if (index === 0) button.setAttribute('aria-current', 'page');
+          return button;
+        }));
+      }
       const buttons = [...nav.querySelectorAll('.nav-item')];
+      const workbench = document.getElementById(isAdmin ? 'staff-workbench' : 'home-workbench');
       const content = document.getElementById('copy-content');
       const headline = document.getElementById('headline');
       const subline = document.getElementById('subline');
@@ -322,6 +1028,8 @@
       function select(view) {
         if (!views[view] || view === active) return;
         active = view;
+        app.classList.toggle('view-overview', view === 'overview');
+        workbench.inert = view !== 'overview';
         buttons.forEach(button => {
           if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
           else button.removeAttribute('aria-current');
@@ -341,6 +1049,7 @@
         const button = event.target.closest('.nav-item');
         if (button) select(button.dataset.view);
       });
+      document.getElementById('workbench-loans-link').addEventListener('click', () => select('loans'));
       nav.addEventListener('keydown', event => {
         if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
         const index = buttons.indexOf(document.activeElement);
@@ -369,6 +1078,728 @@
     })();
   </script>
 
+  <script>
+    (() => {
+      const ViewState = Object.freeze({ HOME: 'home', SEARCH_IDLE: 'search-idle', SEARCH_RESULTS: 'search-results' });
+      const timing = { toSearch: 1400, back: 850 };
+      const extractionMotion = {
+        duration: 1750, particleEnd: .70, boxStart: .30, boxEnd: .68,
+        resultsStart: .63, resultStagger: .063, resultFade: .115, repeatDuration: 900
+      };
+      const smoothstep = (start, end, value) => {
+        const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
+        return t * t * (3 - 2 * t);
+      };
+      const lerp = (start, end, amount) => start + (end - start) * amount;
+      const books = [
+        { id: 'ai-modern', title: '人工智能：一种现代方法（第4版）', author: '[美] 斯图尔特·罗素（Stuart Russell）、彼得·诺维格（Peter Norvig）著', publisher: '清华大学出版社', call: 'TP18/856', year: '2021', status: '可借阅', available: 1, cover: '#bdbdbd', x: '43%', y: '15%' },
+        { id: 'deep-learning', title: '深度学习', author: '[加] 伊恩·古德费洛（Ian Goodfellow）、约书亚·本吉奥（Yoshua Bengio）、阿隆·库维尔（Aaron Courville）著', publisher: '人民邮电出版社', call: 'TP181/2673', year: '2018', status: '可借阅', available: 1, cover: '#777', x: '66%', y: '31%' },
+        { id: 'machine-learning', title: '机器学习', author: '周志华 著', publisher: '清华大学出版社', call: 'TP181/950', year: '2016', status: '在馆 3 册', available: 3, isbn: '978-7-302-42328-7', pages: '425', coverSubtitle: 'MACHINE LEARNING', synopsis: '本书是机器学习领域的入门教材，旨在介绍机器学习的基础知识。全书共16章，大致分为三个部分：第一部分介绍机器学习的基础知识；第二部分讨论一些经典且常用的机器学习方法；第三部分介绍机器学习进阶内容。书中尽可能避免艰深的数学描述，转而通过形象的语言和具体的实例，使读者能够从宏观上把握机器学习的核心思想与方法论。', cover: '#b1b1b1', x: '52%', y: '48%' },
+        { id: 'ai-introduction', title: '人工智能导论', author: '张三 编著', publisher: '高等教育出版社', call: 'TP18/3201', year: '2020', status: '可借阅', available: 1, cover: '#858585', x: '62%', y: '66%' },
+        { id: 'pattern-recognition', title: '模式识别与机器学习', author: 'Christopher M. Bishop 著', publisher: '机械工业出版社', call: 'TP181/1186', year: '2010', status: '已借尽', available: 0, cover: '#a0a0a0', x: '48%', y: '83%' }
+      ];
+      const app = document.querySelector('.app');
+      const homeWorkbench = document.getElementById('home-workbench');
+      const homeSearchForm = document.getElementById('workbench-search-form');
+      const homeSearchInput = document.getElementById('workbench-search-input');
+      const form = document.getElementById('search-form');
+      const input = document.getElementById('search-input');
+      const panel = document.getElementById('results-panel');
+      const nodes = document.getElementById('stream-nodes');
+      const back = document.getElementById('search-back');
+      const detailShell = document.getElementById('detail-shell');
+      const detailBack = document.getElementById('detail-back');
+      const detailBorrow = document.getElementById('detail-borrow');
+      const detailReserve = document.getElementById('detail-reserve');
+      const detailRelatedAll = document.getElementById('detail-related-all');
+      const detailResponse = document.getElementById('detail-response');
+      const detailAvailableLine = document.getElementById('detail-available-line');
+      const detailSave = document.getElementById('detail-save');
+      const receiptShell = document.getElementById('receipt-shell');
+      const receiptBack = document.getElementById('receipt-back');
+      const receiptCancel = document.getElementById('receipt-cancel');
+      const receiptFeedback = document.getElementById('receipt-feedback');
+      const applications = new Map();
+      const loansShell = document.getElementById('loans-shell');
+      const loansRows = document.getElementById('loans-rows');
+      const loansBack = document.getElementById('loans-back');
+      const loansMessage = document.getElementById('loans-message');
+      const loanSamples = [
+        { id: 'LO-DEMO-018532', status: 'overdue', title: '模式识别与机器学习', english: 'PATTERN RECOGNITION AND MACHINE LEARNING', author: 'Christopher M. Bishop', dueAt: Date.now() - 5 * 86400000, call: 'TP181 / 1186', copy: 'SYSU-PR-001' },
+        { id: 'LO-DEMO-019201', status: 'onloan', title: '人工智能：一种现代方法（第4版）', english: 'ARTIFICIAL INTELLIGENCE: A MODERN APPROACH', author: 'Stuart Russell · Peter Norvig', dueAt: Date.now() + 18 * 86400000, call: 'TP18 / 856', copy: 'SYSU-AI-001' },
+        { id: 'RE-DEMO-020119', status: 'pending', title: '设计心理学·4', english: 'THE DESIGN OF EVERYDAY THINGS', author: 'Don Norman', dueAt: Date.now() + 105 * 60000, call: 'TB47 / 228', pickup: '北馆 A-04 柜台' },
+        { id: 'LO-DEMO-015244', status: 'returned', title: '昨日的世界', english: 'THE WORLD OF YESTERDAY', author: 'Stefan Zweig', returnedAt: Date.now() - 8 * 86400000, call: 'I521 / 340', copy: 'SYSU-YW-001' }
+      ];
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let state = ViewState.HOME;
+      let locked = false;
+      let composing = false;
+      let timer = 0;
+      let requestedView = null;
+      let currentBook = null;
+      let returnFocus = null;
+      let receiptApplication = null;
+      let receiptTimer = 0;
+      let loanExpiryTimer = 0;
+      let nextLoanExpiryAt = 0;
+      let receiptFromLoans = false;
+      let loansOrigin = 'navigation';
+      let loansFilter = 'all';
+      detailShell.inert = true;
+      receiptShell.inert = true;
+      const moveParticles = (view, duration, options) => {
+        if (window.libraryParticleGuide?.setView) window.libraryParticleGuide.setView(view, duration, options);
+        else requestedView = { view, duration, options };
+      };
+      window.addEventListener('library:particles-ready', () => {
+        if (requestedView) { moveParticles(requestedView.view, requestedView.duration, requestedView.options); requestedView = null; }
+      });
+      const clearTransition = () => { clearTimeout(timer); locked = false; };
+      const nodeTracks = [2, 0, 3, 0, 2];
+      const placeNodes = () => {
+        const projector = window.libraryParticleGuide?.projectResultNodes;
+        if (!projector || !nodes.children.length) return;
+        const projected = projector(books.map((book, index) => ({
+          strand: nodeTracks[index], yFraction: parseFloat(book.y) / 100
+        })));
+        [...nodes.children].forEach((node, index) => {
+          if (!projected[index]) return;
+          node.style.setProperty('--x', `${projected[index].x}px`);
+          node.style.setProperty('--y', `${projected[index].y}px`);
+        });
+      };
+      window.addEventListener('library:result-resize', placeNodes);
+      const activeApplication = book => {
+        const application = applications.get(book.id);
+        if (application && application.expiresAt <= Date.now()) { applications.delete(book.id); return null; }
+        return application || null;
+      };
+      const availableCount = book => typeof book.available === 'number' ? Math.max(0, book.available - (activeApplication(book) ? 1 : 0)) : null;
+      const resultStatus = book => {
+        const count = availableCount(book);
+        return count === null ? '馆藏待核对' : count > 0 ? '可借阅' : '已借尽';
+      };
+      const setDetailText = (id, value) => { document.getElementById(id).textContent = value; };
+      const showDetailResponse = (title, message, actions = []) => {
+        detailResponse.replaceChildren();
+        const heading = document.createElement('strong');
+        heading.textContent = title;
+        const description = document.createElement('div');
+        description.textContent = message;
+        detailResponse.append(heading, description);
+        actions.forEach(({ label, action }) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = label;
+          button.addEventListener('click', action);
+          detailResponse.append(button);
+        });
+        detailResponse.hidden = false;
+      };
+      const updateDetailAvailability = () => {
+        if (!currentBook) return;
+        const application = activeApplication(currentBook);
+        const count = availableCount(currentBook);
+        detailAvailableLine.classList.toggle('is-exhausted', count === 0 && !application);
+        detailAvailableLine.textContent = application ? `待取书 · 还可申请 ${count} 册` :
+          count === null ? currentBook.status : count === 0 ? '在馆 0 册 · 已借尽' : `在馆 ${count} 册 · 可申请`;
+        detailBorrow.disabled = !application && (count === 0 || count === null);
+        detailBorrow.textContent = application ? '查看申请回执 · VIEW RECEIPT' : count === 0 ? '已借尽 · 暂不可申请' : '申请借阅 · BORROW';
+        detailReserve.disabled = !!application;
+        const note = document.getElementById('detail-action-note');
+        note.hidden = !application;
+        note.textContent = application ? `暂留至 ${new Date(application.expiresAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })} · 到馆取书时由馆员核销（原型演示）` : '';
+      };
+      const refreshResultStatus = book => {
+        const row = [...panel.querySelectorAll('.book-row')].find(item => item.dataset.bookId === book.id);
+        if (!row) return;
+        const status = row.querySelector('.book-status');
+        status.classList.toggle('is-exhausted', availableCount(book) === 0);
+        status.querySelector('.book-status-value').textContent = resultStatus(book);
+      };
+      const loanDate = value => {
+        const date = new Date(value);
+        return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
+      };
+      const loanTime = value => new Date(value).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const loanText = (tag, className, value) => {
+        const element = document.createElement(tag);
+        element.className = className;
+        element.textContent = value;
+        return element;
+      };
+      const showLoansMessage = message => {
+        loansMessage.textContent = message;
+        loansMessage.hidden = false;
+      };
+      const loanRecords = () => {
+        const current = [...applications.entries()].flatMap(([bookId]) => {
+          const book = books.find(item => item.id === bookId);
+          const application = book && activeApplication(book);
+          if (!book || !application) return [];
+          const english = {
+            'ai-modern': 'ARTIFICIAL INTELLIGENCE: A MODERN APPROACH',
+            'deep-learning': 'DEEP LEARNING',
+            'machine-learning': 'MACHINE LEARNING',
+            'ai-introduction': 'INTRODUCTION TO ARTIFICIAL INTELLIGENCE',
+            'pattern-recognition': 'PATTERN RECOGNITION AND MACHINE LEARNING'
+          };
+          return [{ id: application.id, status: 'pending', title: book.title, english: english[book.id], author: book.author, dueAt: application.expiresAt, pickup: '北馆 A-04 柜台', call: book.call.replace('/', ' / '), book, application, live: true }];
+        });
+        return [...current, ...loanSamples.filter(item => item.status !== 'pending' || item.dueAt > Date.now())];
+      };
+      const updateWorkbenchLoanSummary = records => {
+        const borrowed = records.filter(item => item.status === 'onloan' || item.status === 'overdue').length;
+        const overdue = records.filter(item => item.status === 'overdue').length;
+        const pending = records.filter(item => item.status === 'pending').length;
+        const summary = document.getElementById('workbench-loan-summary');
+        summary.replaceChildren(...[`已借 ${borrowed}/5 册`, `逾期 ${overdue}`, `待取书 ${pending}`].map(value => loanText('span', '', value)));
+        summary.setAttribute('aria-label', `已借 ${borrowed}/5 册，逾期 ${overdue} 册，待取书 ${pending} 册`);
+      };
+      const openReceiptFromLoans = record => {
+        if (loansOrigin === 'receipt') { closeLoans(); return; }
+        currentBook = record.book;
+        receiptFromLoans = true;
+        app.classList.remove('mode-loans');
+        loansShell.inert = true;
+        document.getElementById('receipt-back').textContent = '← 返回我的借阅 · BACK TO MY LOANS';
+        openReceipt(record.book, record.application);
+      };
+      const scheduleLoanExpiry = () => {
+        clearTimeout(loanExpiryTimer);
+        const now = Date.now();
+        const deadlines = [
+          ...loanSamples.filter(item => item.status === 'pending').map(item => item.dueAt),
+          ...[...applications.values()].map(item => item.expiresAt)
+        ].filter(deadline => deadline > now);
+        nextLoanExpiryAt = deadlines.length ? Math.min(...deadlines) : 0;
+        if (nextLoanExpiryAt) loanExpiryTimer = setTimeout(refreshLoanState, Math.max(1, nextLoanExpiryAt - now + 30));
+      };
+      const renderLoans = () => {
+        const records = loanRecords();
+        scheduleLoanExpiry();
+        updateWorkbenchLoanSummary(records);
+        document.getElementById('loans-total').textContent = String(records.length).padStart(2, '0');
+        loansRows.replaceChildren();
+        document.querySelectorAll('.loans-tab').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.filter === loansFilter)));
+        const visible = records.filter(record => loansFilter === 'all' || record.status === loansFilter);
+        if (!visible.length) {
+          loansRows.append(loanText('p', 'loans-empty', '此状态暂无记录。请选择其他状态，或返回馆藏检索。'));
+          return;
+        }
+        visible.forEach(record => {
+          const row = loanText('article', 'loans-row', '');
+          row.append(loanText('span', 'loans-number', record.id));
+          const book = loanText('div', 'loans-book', '');
+          const title = loanText('button', 'loans-book-title', record.title);
+          title.type = 'button';
+          title.addEventListener('click', () => record.live ? openReceiptFromLoans(record) : window.libraryDialogs.open({
+            heading: '借阅记录详情', english: 'LOAN RECORD', tone: 'neutral',
+            text: `《${record.title}》\n${record.author} · ${record.call}\n这条是版式演示记录，尚未连接馆藏数据库。`,
+            details: [['记录编号', record.id]], confirm: '返回列表 / BACK'
+          }));
+          book.append(title, loanText('p', 'loans-book-sub', `${record.english} / ${record.author}`));
+          row.append(book);
+          const timeline = loanText('div', 'loans-timeline', '');
+          const timelineLabel = record.status === 'pending' ? '取书截止 / UNTIL' : record.status === 'returned' ? '归还日期 / RETURNED' : '应还日期 / DUE';
+          const timeValue = record.status === 'returned' ? record.returnedAt : record.dueAt;
+          timeline.append(loanText('span', 'loans-cell-label', timelineLabel), loanText('span', 'loans-date', loanDate(timeValue)));
+          if (record.status === 'pending') timeline.append(loanText('span', 'loans-secondary', `${loanTime(timeValue)} 截止`));
+          if (record.status === 'overdue') timeline.append(loanText('span', 'loans-secondary is-overdue', `逾期 ${Math.max(1, Math.floor((Date.now() - record.dueAt) / 86400000))} 天`));
+          if (record.status === 'onloan') timeline.append(loanText('span', 'loans-secondary', `剩余 ${Math.ceil((record.dueAt - Date.now()) / 86400000)} 天`));
+          row.append(timeline);
+          const status = loanText('div', 'loans-status-cell', '');
+          const names = { pending: '待取书 / READY', onloan: '借阅中 / ON LOAN', overdue: '已逾期 / OVERDUE', returned: '已归还 / RETURNED' };
+          const badge = loanText('span', 'loans-status', names[record.status]);
+          badge.dataset.status = record.status;
+          status.append(badge);
+          row.append(status);
+          const context = loanText('div', 'loans-context', '');
+          const contextLabel = record.status === 'pending' ? '取书地点 / PICKUP DESK' : record.status === 'overdue' ? '归还提示 / NOTICE' : record.status === 'returned' ? '副本编号 / COPY ID' : '快捷操作 / QUICK ACTION';
+          context.append(loanText('span', 'loans-cell-label', contextLabel));
+          if (record.status === 'pending') context.append(loanText('p', 'loans-context-value', record.pickup));
+          if (record.status === 'overdue') context.append(loanText('p', 'loans-context-value', '请尽快归还实体书。'));
+          if (record.status === 'returned') context.append(loanText('p', 'loans-context-value is-muted', record.copy));
+          if (record.live) {
+            const action = loanText('button', 'loans-context-action', '查看回执 / VIEW RECEIPT');
+            action.type = 'button'; action.addEventListener('click', () => openReceiptFromLoans(record)); context.append(action);
+          } else if (record.status === 'onloan' || record.status === 'overdue') {
+            if (record.status === 'onloan') {
+              const renew = loanText('button', 'loans-context-action', '申请续借 / RENEW');
+              renew.type = 'button'; renew.addEventListener('click', () => window.libraryDialogs.open({
+                heading: '暂不能续借', english: 'RENEWAL UNAVAILABLE', tone: 'warning',
+                text: '这是一条演示借阅记录。续借需要接入真实借阅数据后才能提交，当前没有变更借期。',
+                details: [['记录编号', record.id]], confirm: '我知道了 / OK'
+              }));
+              context.append(renew);
+            }
+            context.append(loanText('p', 'loans-secondary', '归还时请携带实体书到馆，由管理员办理。'));
+          }
+          row.append(context);
+          loansRows.append(row);
+        });
+      };
+      const refreshLoanState = () => {
+        const previousTotal = Number(document.getElementById('loans-total').textContent);
+        renderLoans();
+        books.forEach(refreshResultStatus);
+        if (currentBook) updateDetailAvailability();
+        const currentTotal = Number(document.getElementById('loans-total').textContent);
+        if (app.classList.contains('mode-loans') && currentTotal < previousTotal) {
+          showLoansMessage('取书保留时间已结束，过期申请已从待取书列表移除，暂留名额已释放。');
+        }
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && nextLoanExpiryAt && nextLoanExpiryAt <= Date.now()) refreshLoanState();
+      });
+      window.addEventListener('focus', () => {
+        if (nextLoanExpiryAt && nextLoanExpiryAt <= Date.now()) refreshLoanState();
+      });
+      const openLoans = origin => {
+        loansOrigin = origin;
+        loansFilter = 'all';
+        loansBack.textContent = origin === 'receipt' ? '← 返回回执 · BACK TO RECEIPT' : '← 返回总览 · BACK TO OVERVIEW';
+        loansMessage.hidden = true;
+        renderLoans();
+        app.classList.add('mode-loans');
+        loansShell.inert = false;
+        if (origin === 'receipt') receiptShell.inert = true;
+        else document.querySelector('.rail').inert = true;
+        loansShell.scrollTop = 0;
+        loansBack.focus({ preventScroll: true });
+      };
+      const closeLoans = () => {
+        if (!app.classList.contains('mode-loans')) return;
+        app.classList.remove('mode-loans');
+        loansShell.inert = true;
+        if (loansOrigin === 'receipt') {
+          receiptShell.inert = false;
+          document.getElementById('receipt-loans').focus({ preventScroll: true });
+        } else {
+          document.querySelector('.rail').inert = false;
+          window.libraryPrototype.select('overview');
+          document.querySelector('.nav-item[data-view="loans"]').focus({ preventScroll: true });
+        }
+      };
+      document.getElementById('loans-tabs').addEventListener('click', event => {
+        const tab = event.target.closest('.loans-tab');
+        if (!tab) return;
+        loansFilter = tab.dataset.filter;
+        loansMessage.hidden = true;
+        renderLoans();
+      });
+      loansBack.addEventListener('click', closeLoans);
+      window.addEventListener('library:navigate', event => { if (event.detail.view === 'loans') openLoans('navigation'); });
+      window.libraryLoans = { open: () => openLoans('navigation'), get filter() { return loansFilter; } };
+      renderLoans();
+      const showReceiptFeedback = (message, actions = []) => {
+        receiptFeedback.replaceChildren(document.createTextNode(message));
+        actions.forEach(({ label, action }) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = label;
+          button.addEventListener('click', action);
+          receiptFeedback.append(button);
+        });
+        receiptFeedback.hidden = false;
+      };
+      const updateReceiptCountdown = () => {
+        if (!app.classList.contains('mode-receipt') || !receiptApplication) return;
+        const current = currentBook && activeApplication(currentBook);
+        if (!current || current.id !== receiptApplication.id) {
+          clearInterval(receiptTimer);
+          document.getElementById('receipt-countdown').textContent = '00:00:00';
+          receiptCancel.disabled = true;
+          showReceiptFeedback('申请已过期，暂留名额已释放。请返回详情查看最新可借状态。');
+          updateDetailAvailability();
+          if (currentBook) refreshResultStatus(currentBook);
+          return;
+        }
+        const seconds = Math.max(0, Math.ceil((current.expiresAt - Date.now()) / 1000));
+        const hh = String(Math.floor(seconds / 3600)).padStart(2, '0');
+        const mm = String(Math.floor(seconds % 3600 / 60)).padStart(2, '0');
+        const ss = String(seconds % 60).padStart(2, '0');
+        document.getElementById('receipt-countdown').textContent = `${hh}:${mm}:${ss}`;
+      };
+      const closeReceipt = () => {
+        if (!app.classList.contains('mode-receipt')) return;
+        clearInterval(receiptTimer);
+        app.classList.remove('mode-receipt');
+        receiptShell.inert = true;
+        if (receiptFromLoans) {
+          receiptFromLoans = false;
+          document.getElementById('receipt-back').textContent = '← 返回详情 · BACK TO DETAIL';
+          app.classList.add('mode-loans');
+          loansShell.inert = false;
+          renderLoans();
+          loansBack.focus({ preventScroll: true });
+          return;
+        }
+        detailShell.inert = false;
+        detailBack.focus({ preventScroll: true });
+      };
+      const openReceipt = (book, application) => {
+        receiptApplication = application;
+        detailResponse.hidden = true;
+        const englishTitles = {
+          'ai-modern': 'ARTIFICIAL INTELLIGENCE: A MODERN APPROACH (4TH EDITION)',
+          'deep-learning': 'DEEP LEARNING',
+          'machine-learning': 'MACHINE LEARNING',
+          'ai-introduction': 'INTRODUCTION TO ARTIFICIAL INTELLIGENCE',
+          'pattern-recognition': 'PATTERN RECOGNITION AND MACHINE LEARNING'
+        };
+        const call = book.call.replace('/', ' / ');
+        const deadline = new Date(application.expiresAt);
+        const englishDeadline = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(deadline).toUpperCase();
+        document.getElementById('receipt-id').textContent = application.id;
+        document.getElementById('receipt-book').textContent = book.title;
+        document.getElementById('receipt-book-en').textContent = englishTitles[book.id] || 'LIBRARY COLLECTION';
+        document.getElementById('receipt-call').textContent = call;
+        document.getElementById('receipt-call-en').textContent = `CALL NUMBER · ${call}`;
+        document.getElementById('receipt-deadline').textContent = `HOLD UNTIL ${englishDeadline}`;
+        receiptCancel.disabled = false;
+        receiptFeedback.hidden = true;
+        app.classList.add('mode-receipt');
+        detailShell.inert = true;
+        receiptShell.inert = false;
+        receiptShell.scrollTop = 0;
+        updateReceiptCountdown();
+        clearInterval(receiptTimer);
+        receiptTimer = setInterval(updateReceiptCountdown, 1000);
+        receiptBack.focus({ preventScroll: true });
+      };
+      const openDetail = (book, source = null) => {
+        if (locked) return;
+        currentBook = book;
+        returnFocus = source || document.activeElement;
+        setDetailText('detail-title', book.title);
+        const isLongTitle = [...book.title].length >= 14;
+        document.getElementById('detail-title').classList.toggle('is-long', isLongTitle);
+        setDetailText('detail-author', book.author);
+        setDetailText('detail-publisher', book.publisher);
+        setDetailText('detail-press-en', book.id === 'machine-learning' ? 'TSINGHUA UNIVERSITY PRESS' : book.publisher);
+        setDetailText('detail-call', book.call.replace('/', ' / '));
+        setDetailText('detail-code', `SYS-LIB-${book.call.split('/')[0]}`);
+        setDetailText('detail-isbn', book.isbn || '馆藏记录未录入');
+        setDetailText('detail-year-pages', `${book.year}${book.pages ? ` · ${book.pages} Pages` : ''}`);
+        setDetailText('detail-synopsis', book.synopsis || '这条演示馆藏尚未录入内容简介。');
+        setDetailText('detail-cover-title', book.title);
+        document.getElementById('detail-cover-title').classList.toggle('is-long', isLongTitle);
+        setDetailText('detail-cover-subtitle', book.coverSubtitle || 'LIBRARY COLLECTION');
+        setDetailText('detail-cover-index', book.call.split('/')[1] || 'LIB');
+        document.getElementById('detail-cover').setAttribute('aria-label', `${book.title}示意封面`);
+        detailSave.setAttribute('aria-pressed', 'false');
+        detailResponse.hidden = true;
+        updateDetailAvailability();
+        const related = document.getElementById('detail-related-list');
+        related.replaceChildren();
+        const relatedEnglish = {
+          'ai-modern': 'ARTIFICIAL INTELLIGENCE',
+          'deep-learning': 'DEEP LEARNING',
+          'ai-introduction': 'INTRODUCTION TO AI',
+          'pattern-recognition': 'PATTERN RECOGNITION',
+          'machine-learning': 'MACHINE LEARNING'
+        };
+        books.filter(item => item.id !== book.id).sort((a, b) => {
+          const order = ['deep-learning', 'pattern-recognition', 'ai-modern', 'ai-introduction'];
+          return order.indexOf(a.id) - order.indexOf(b.id);
+        }).slice(0, 4).forEach(item => {
+          const button = document.createElement('button');
+          button.className = 'detail-related-item';
+          button.type = 'button';
+          button.setAttribute('aria-label', `查看《${item.title}》详情`);
+          const preview = document.createElement('span');
+          preview.className = 'detail-related-cover';
+          preview.textContent = 'VISUAL PREVIEW';
+          preview.setAttribute('aria-hidden', 'true');
+          const title = document.createElement('span');
+          title.className = 'detail-related-book-title';
+          title.textContent = item.title;
+          const subtitle = document.createElement('span');
+          subtitle.className = 'detail-related-book-subtitle';
+          subtitle.textContent = relatedEnglish[item.id] || 'LIBRARY COLLECTION';
+          button.append(preview, title, subtitle);
+          button.addEventListener('click', () => openDetail(item, returnFocus));
+          related.append(button);
+        });
+        app.classList.add('mode-detail');
+        document.getElementById('search-shell').inert = true;
+        document.querySelector('.rail').inert = true;
+        detailShell.inert = false;
+        detailShell.scrollTop = 0;
+        detailBack.focus({ preventScroll: true });
+      };
+      const closeDetail = () => {
+        if (!app.classList.contains('mode-detail')) return;
+        app.classList.remove('mode-detail');
+        detailShell.inert = true;
+        document.getElementById('search-shell').inert = false;
+        document.querySelector('.rail').inert = false;
+        if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+        currentBook = null;
+      };
+      detailBack.addEventListener('click', closeDetail);
+      detailRelatedAll.addEventListener('click', closeDetail);
+      receiptBack.addEventListener('click', closeReceipt);
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if (app.classList.contains('mode-loans')) closeLoans();
+        else if (app.classList.contains('mode-receipt')) closeReceipt();
+        else if (app.classList.contains('mode-detail')) closeDetail();
+      });
+      receiptCancel.addEventListener('click', () => {
+        if (!currentBook || !receiptApplication || receiptCancel.disabled) return;
+        window.libraryDialogs.open({
+          heading: '确认取消申请', english: 'CONFIRM REQUEST CANCELLATION',
+          text: `确认取消《${currentBook.title}》的借阅申请？\n取消后将释放暂留名额。`,
+          details: [['申请编号', receiptApplication.id], ['当前状态', '待取书']],
+          cancel: '保留申请 / KEEP', confirm: '确认取消 / CONFIRM',
+          onConfirm: () => {
+            const current = activeApplication(currentBook);
+            if (!current || current.id !== receiptApplication.id) {
+              updateReceiptCountdown();
+              return;
+            }
+            applications.delete(currentBook.id);
+            updateDetailAvailability();
+            refreshResultStatus(currentBook);
+            renderLoans();
+            closeReceipt();
+            window.libraryDialogs.open({
+              heading: '申请已取消', english: 'REQUEST CANCELLED',
+              text: '暂留名额已释放。当前页面为交互原型，未接入数据库。',
+              details: [['申请编号', current.id]], confirm: '完成 / DONE'
+            });
+          }
+        });
+      });
+      document.getElementById('receipt-loans').addEventListener('click', () => {
+        openLoans('receipt');
+      });
+      detailSave.addEventListener('click', () => {
+        const saved = detailSave.getAttribute('aria-pressed') === 'true';
+        detailSave.setAttribute('aria-pressed', String(!saved));
+        detailSave.setAttribute('aria-label', saved ? '加入书单（演示）' : '已加入书单（演示）');
+        showDetailResponse(saved ? '已从书单移除' : '已加入书单', '这是当前页面的原型演示，尚未保存到个人账户。');
+      });
+      detailBorrow.addEventListener('click', () => {
+        if (!currentBook || detailBorrow.disabled) return;
+        const existing = activeApplication(currentBook);
+        if (existing) { openReceipt(currentBook, existing); return; }
+        window.libraryDialogs.open({
+          heading: '确认借阅申请', english: 'CONFIRM BORROW REQUEST',
+          text: '提交后将暂留 1 册，保留 2 小时。请在此期间到馆取书，由馆员核销后才算正式借阅。',
+          details: [['书籍名称', currentBook.title], ['当前可申请', `${availableCount(currentBook)} 册`]],
+          cancel: '返回详情 / BACK', confirm: '确认申请 / CONFIRM',
+          onConfirm: () => {
+            if (!currentBook || activeApplication(currentBook) || availableCount(currentBook) === 0) return;
+            const application = {
+              id: `#RES-${new Date().getFullYear()}-${Date.now().toString(36).slice(-5).toUpperCase()}`,
+              expiresAt: Date.now() + 2 * 60 * 60 * 1000
+            };
+            applications.set(currentBook.id, application);
+            updateDetailAvailability();
+            refreshResultStatus(currentBook);
+            renderLoans();
+            openReceipt(currentBook, application);
+          }
+        });
+      });
+      detailReserve.addEventListener('click', () => {
+        if (!currentBook || detailReserve.disabled) return;
+        window.libraryDialogs.open({
+          heading: '暂不能预约', english: 'RESERVATION UNAVAILABLE', tone: 'warning',
+          text: availableCount(currentBook) > 0 ?
+            '当前有可借副本，可直接申请借阅。预约适用于暂无可借副本的图书；此原型尚未接入预约队列。' :
+            '此原型尚未接入预约队列，暂不能提交真实预约。请返回检索选择其他馆藏。',
+          details: [['书籍名称', currentBook.title]], confirm: '我知道了 / OK'
+        });
+      });
+      const renderResults = () => {
+        panel.replaceChildren();
+        const count = document.createElement('p');
+        count.className = 'results-meta';
+        count.textContent = '共找到 38 条结果 · 当前展示 5 条 Demo 馆藏';
+        panel.append(count);
+        nodes.replaceChildren();
+        books.forEach(book => {
+          const row = document.createElement('article');
+          row.className = 'book-row';
+          row.dataset.bookId = book.id;
+          row.setAttribute('role', 'button');
+          row.setAttribute('tabindex', '0');
+          row.setAttribute('aria-label', `查看《${book.title}》详情`);
+          row.addEventListener('click', () => openDetail(book, row));
+          row.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDetail(book, row); } });
+          const cover = document.createElement('div');
+          cover.className = 'book-cover';
+          cover.style.setProperty('--cover', book.cover);
+          cover.setAttribute('aria-hidden', 'true');
+          const info = document.createElement('div');
+          const title = document.createElement('h2');
+          title.textContent = book.title;
+          info.append(title);
+          [['作者',book.author],['出版社',book.publisher],['索书号',book.call],['出版年',book.year]].forEach(([label,value]) => {
+            const p = document.createElement('p');
+            const span = document.createElement('span');
+            span.textContent = label;
+            p.append(span, document.createTextNode(value));
+            info.append(p);
+          });
+          const status = document.createElement('div');
+          status.className = 'book-status';
+          status.classList.toggle('is-exhausted', availableCount(book) === 0);
+          status.innerHTML = '<small>馆藏状态</small><span class="book-status-value"></span>';
+          status.querySelector('.book-status-value').textContent = resultStatus(book);
+          row.append(cover, info, status);
+          panel.append(row);
+          const node = document.createElement('span');
+          node.className = 'stream-node';
+          node.dataset.bookId = book.id;
+          node.style.setProperty('--x',book.x);
+          node.style.setProperty('--y',book.y);
+          nodes.append(node);
+        });
+      };
+      const formFrame = rect => {
+        form.style.left = `${rect.left}px`;
+        form.style.top = `${rect.top}px`;
+        form.style.width = `${rect.width}px`;
+        form.style.transform = 'none';
+      };
+      const prepareFormMove = () => {
+        const host = app.getBoundingClientRect();
+        const before = form.getBoundingClientRect();
+        const start = { left: before.left - host.left, top: before.top - host.top, width: before.width };
+        form.style.transition = 'none';
+        formFrame(start);
+        app.classList.add('mode-results');
+        form.style.removeProperty('left');
+        form.style.removeProperty('top');
+        form.style.removeProperty('width');
+        form.style.removeProperty('transform');
+        const after = form.getBoundingClientRect();
+        const end = { left: after.left - host.left, top: after.top - host.top, width: after.width };
+        formFrame(start);
+        return { start, end };
+      };
+      const revealResults = progress => {
+        const panelAlpha = smoothstep(extractionMotion.resultsStart - .03, extractionMotion.resultsStart + .07, progress);
+        panel.style.opacity = panelAlpha;
+        [...panel.querySelectorAll('.book-row')].forEach((row, index) => {
+          const start = extractionMotion.resultsStart + index * extractionMotion.resultStagger;
+          row.style.opacity = smoothstep(start, start + extractionMotion.resultFade, progress);
+        });
+        [...nodes.children].forEach((node, index) => {
+          const start = extractionMotion.resultsStart + index * extractionMotion.resultStagger;
+          node.style.opacity = smoothstep(start, start + extractionMotion.resultFade, progress);
+        });
+      };
+      const finishResults = () => {
+        app.classList.add('results-ready');
+        form.style.removeProperty('left');
+        form.style.removeProperty('top');
+        form.style.removeProperty('width');
+        form.style.removeProperty('transform');
+        form.style.removeProperty('transition');
+        panel.style.removeProperty('opacity');
+        panel.querySelectorAll('.book-row').forEach(row => row.style.removeProperty('opacity'));
+        [...nodes.children].forEach(node => node.style.removeProperty('opacity'));
+        locked = false;
+      };
+      const enterSearch = (submittedQuery = '') => {
+        if (locked || state !== ViewState.HOME) return;
+        const query = typeof submittedQuery === 'string' ? submittedQuery.trim() : '';
+        if (query) input.value = query;
+        locked = true;
+        state = ViewState.SEARCH_IDLE;
+        homeWorkbench.inert = true;
+        app.classList.add('mode-search');
+        moveParticles(state, reduced.matches ? 0 : timing.toSearch);
+        timer = setTimeout(() => {
+          app.classList.add('search-settled');
+          clearTransition();
+          if (query) showResults();
+          else input.focus({ preventScroll: true });
+        }, reduced.matches ? 0 : timing.toSearch);
+      };
+      const showResults = () => {
+        if (locked || ![ViewState.SEARCH_IDLE, ViewState.SEARCH_RESULTS].includes(state) || composing) return;
+        const query = input.value.trim();
+        if (!query) { input.focus(); return; }
+        const repeating = state === ViewState.SEARCH_RESULTS;
+        locked = true;
+        state = ViewState.SEARCH_RESULTS;
+        input.blur();
+        renderResults();
+        back.textContent = '← 返回检索';
+        app.classList.remove('results-ready');
+        if (repeating) {
+          placeNodes();
+          revealResults(0);
+          moveParticles(state, reduced.matches ? 0 : extractionMotion.repeatDuration, {
+            onProgress(progress) {
+              revealResults(progress);
+              if (progress >= 1) finishResults();
+            }
+          });
+        } else {
+          const box = prepareFormMove();
+          placeNodes();
+          revealResults(0);
+          moveParticles(state, reduced.matches ? 0 : extractionMotion.duration, {
+            particleEnd: extractionMotion.particleEnd,
+            onProgress(progress) {
+              const position = smoothstep(extractionMotion.boxStart, extractionMotion.boxEnd, progress);
+              formFrame({
+                left: lerp(box.start.left, box.end.left, position),
+                top: lerp(box.start.top, box.end.top, position),
+                width: lerp(box.start.width, box.end.width, position)
+              });
+              revealResults(progress);
+              if (progress >= 1) finishResults();
+            }
+          });
+        }
+      };
+      const returnToIdle = () => {
+        if (locked || state !== ViewState.SEARCH_RESULTS) return;
+        locked = true;
+        state = ViewState.SEARCH_IDLE;
+        back.textContent = '← 返回总览';
+        app.classList.remove('mode-results','results-ready');
+        moveParticles(state, reduced.matches ? 0 : timing.back);
+        timer = setTimeout(() => { clearTransition(); input.focus({ preventScroll: true }); }, reduced.matches ? 0 : timing.back);
+      };
+      const returnHome = () => {
+        if (locked || state !== ViewState.SEARCH_IDLE) return;
+        locked = true;
+        state = ViewState.HOME;
+        input.blur();
+        app.classList.remove('search-settled','mode-search','mode-results','results-ready');
+        moveParticles(state, reduced.matches ? 0 : timing.toSearch);
+        window.libraryPrototype.select('overview');
+        homeWorkbench.inert = false;
+        timer = setTimeout(clearTransition, reduced.matches ? 0 : timing.toSearch);
+      };
+      window.addEventListener('library:navigate', event => { if (event.detail.view === 'search') enterSearch(); });
+      homeSearchForm.addEventListener('submit', event => {
+        event.preventDefault();
+        const query = homeSearchInput.value.trim();
+        if (query) enterSearch(query);
+        else homeSearchInput.focus();
+      });
+      document.getElementById('workbench-featured-link').addEventListener('click', () => enterSearch('机器学习'));
+      form.addEventListener('submit', event => { event.preventDefault(); showResults(); });
+      input.addEventListener('compositionstart', () => { composing = true; });
+      input.addEventListener('compositionend', () => { composing = false; });
+      input.addEventListener('keydown', event => { if (event.key === 'Enter' && (composing || event.isComposing || event.keyCode === 229)) event.preventDefault(); });
+      back.addEventListener('click', () => { if (state === ViewState.SEARCH_RESULTS) returnToIdle(); else returnHome(); });
+      window.librarySearch = { enter: enterSearch, get state() { return state; }, books, ViewState };
+    })();
+  </script>
+
+  <script src="staff-circulation.js"></script>
   <script type="module">
     // One-file prototype: Three.js is loaded as an ES module from a public CDN.
     const root = document.documentElement;
@@ -468,11 +1899,12 @@
 
       // Counter top: an elliptical perspective rim and a quiet, dark surface.
       const counterY = -1.58;
+      const counterRadiusX = 4.46;
       for (let i = 0; i < 18000; i++) {
         const a = random() * TAU;
         const depth = random();
         const radial = random() < .65 ? .975 + variation(.035) : Math.sqrt(random()) * .96;
-        const x = 4.46 * radial * Math.cos(a);
+        const x = counterRadiusX * radial * Math.cos(a);
         const z = 1.13 * radial * Math.sin(a);
         const edge = radial > .94;
         const shade = edge ? .70 + random() * .3 : .20 + random() * .26;
@@ -486,7 +1918,7 @@
         const y = counterY - t * 2.75;
         const front = Math.sin(a);
         const fade = 1 - .55 * t;
-        add(4.46 * Math.cos(a) + variation(.025), y,
+        add(counterRadiusX * Math.cos(a) + variation(.025), y,
           1.13 * front + variation(.025),
           (.40 + random() * .46) * fade,
           (.22 + random() * .34) * fade,
@@ -505,14 +1937,151 @@
       const count = points.length / 7;
       const position = new Float32Array(count * 3);
       const attrs = new Float32Array(count * 4);
+      const idleTargets = new Float32Array(count * 4);
+      const resultTargets = new Float32Array(count * 4);
+      const strandIds = new Float32Array(count).fill(-1);
+      const fieldExitRates = new Float32Array(count).fill(1);
+      // Only the result stream uses this perspective camera; the guide and search field keep their existing camera.
+      const resultFlowConfig = {
+        cameraDistance: 17, startDepth: -22, startOffsetX: .9, startOpacity: .08,
+        approachPower: 1.7, fieldExitPower: .65, fieldFade: [.22, .95],
+        strandDelay: [0, .025, .045, .055], strandStartDepth: [-.25, .35, -.15, .45],
+        strandDensity: [1, .38, .76, .72], overscan: 1.48,
+        // One non-periodic spine. Coordinates use a normalized vertical domain; resize supplies its extent.
+        spine: [
+          [-4.75,-1,.08],[-4.70,-.74,-.04],[-4.50,-.48,.12],[-4.66,-.19,.03],
+          [-4.42,.08,-.10],[-4.57,.36,.09],[-4.32,.65,.04],[-4.39,1,-.06]
+        ],
+        widths: [.70,.84,1.02,.76,.89,1.09,.81,.73]
+      };
+      const flowSpine = new THREE.CatmullRomCurve3(
+        resultFlowConfig.spine.map(p => new THREE.Vector3(...p)), false, 'centripetal');
+      const flowCenter = t => flowSpine.getPoint(Math.max(0, Math.min(1, t)));
+      const flowWidth = t => {
+        const at = Math.max(0, Math.min(resultFlowConfig.widths.length - 1.00001,
+          t * (resultFlowConfig.widths.length - 1)));
+        const i = Math.floor(at), blend = at - i;
+        const eased = blend * blend * (3 - 2 * blend);
+        return resultFlowConfig.widths[i] * (1 - eased) + resultFlowConfig.widths[i + 1] * eased;
+      };
+      const branchOffset = (strand, t) => strand === 2
+        ? -.19 - .31 * Math.exp(-Math.pow((t - .29) / .18, 2))
+        : strand === 3 ? .18 + .33 * Math.exp(-Math.pow((t - .71) / .19, 2)) : 0;
+      // Stable Gaussian cross-sections create a traceable core and naturally thinning edges.
+      const gaussian = () => Math.sqrt(-2 * Math.log(Math.max(random(), 1e-7))) * Math.cos(TAU * random());
+      const resultCamera = new THREE.PerspectiveCamera(35, 1, .1, 100);
+      resultCamera.position.set(0, 0, resultFlowConfig.cameraDistance);
+      resultCamera.lookAt(0, 0, 0);
+      const resultProjectionView = new THREE.Matrix4();
+      // Search field only: grouped, incomplete traces rather than a full-height curtain.
+      const searchFieldConfig = {
+        seed: 715031, streamCount: 54, centerClearWidth: 5.6,
+        minStreamLength: 1.4, maxStreamLength: 8.25,
+        clusters: [
+          { center: -7.45, width: .75, count: 7 }, { center: -5.2, width: .88, count: 12 },
+          { center: -3.35, width: .58, count: 6 }, { center: 3.35, width: .55, count: 5 },
+          { center: 5.5, width: .82, count: 11 }, { center: 7.5, width: .7, count: 8 }
+        ],
+        isolated: [-6.4, -2.9, 2.9, 4.45, 6.5]
+      };
+      let fieldSeed = searchFieldConfig.seed;
+      const fieldRandom = () => ((fieldSeed = (1664525 * fieldSeed + 1013904223) >>> 0) / 4294967296);
+      const fieldVariation = amount => (fieldRandom() - .5) * amount;
+      const streamXs = searchFieldConfig.clusters.flatMap(cluster =>
+        Array.from({ length: cluster.count }, () => cluster.center + fieldVariation(cluster.width))
+      ).concat(searchFieldConfig.isolated.map(x => x + fieldVariation(.12)));
+      const columns = streamXs.slice(0, searchFieldConfig.streamCount).map(x => {
+        const rank = fieldRandom();
+        const tier = rank < .20 ? 2 : rank < .58 ? 1 : 0;
+        const lengthRank = fieldRandom();
+        const spanY = lengthRank < .16 ? 7.2 + fieldRandom() * (searchFieldConfig.maxStreamLength - 7.2)
+          : lengthRank < .51 ? 3.8 + fieldRandom() * 2.1
+          : searchFieldConfig.minStreamLength + fieldRandom() * 2.0;
+        const centerY = fieldVariation(spanY > 7 ? 2.8 : 7.2);
+        const gapCount = tier === 2 ? 1 : tier === 1 ? 1 + (fieldRandom() < .35 ? 1 : 0) : 1 + (fieldRandom() < .65 ? 1 : 0);
+        const gaps = Array.from({ length: gapCount }, () => ({
+          y: centerY + fieldVariation(spanY * .68),
+          width: .18 + fieldRandom() * (tier === 2 ? .32 : .72)
+        }));
+        return {
+          x: Math.sign(x) * Math.max(Math.abs(x), searchFieldConfig.centerClearWidth / 2),
+          z: fieldVariation(2.2), tier, centerY, spanY, gaps,
+          density: tier === 2 ? .82 + fieldRandom() * .17 : tier === 1 ? .48 + fieldRandom() * .24 : .16 + fieldRandom() * .22,
+          shift: Math.sign(x) * (5.8 + fieldRandom() * 2.1)
+        };
+      });
+      const fieldHash = value => {
+        const n = Math.sin(value * 127.1 + 78.233) * 43758.5453;
+        return n - Math.floor(n);
+      };
+      columns.forEach((column, index) => {
+        column.lean = (fieldHash(index * 3 + 1) - .5) * .07;
+        column.bend = (fieldHash(index * 3 + 2) - .5) * .12;
+        column.exitRate = .88 + fieldHash(index * 11 + 7) * .24;
+        column.exitDepth = -.35 - fieldHash(index * 13 + 8) * .7;
+        if (column.spanY > 7.5 && index % 3 === 0) {
+          column.gaps.push({
+            y: column.centerY + (fieldHash(index * 5 + 3) - .5) * column.spanY * .52,
+            width: .16 + fieldHash(index * 7 + 4) * .26
+          });
+        }
+      });
       for (let i = 0; i < count; i++) {
         const p = i * 7, q = i * 3, a = i * 4;
         position[q] = points[p]; position[q + 1] = points[p + 1]; position[q + 2] = points[p + 2];
         attrs[a] = points[p + 3]; attrs[a + 1] = points[p + 4]; attrs[a + 2] = points[p + 5]; attrs[a + 3] = points[p + 6];
+        if (i % 5 === 0) {
+          const rank = random();
+          const strand = rank < .65 ? 0 : rank < .75 ? 1 : rank < .875 ? 2 : 3;
+          strandIds[i] = strand;
+          const t = random();
+          const v = flowCenter(t);
+          const width = flowWidth(t);
+          const sigmaX = strand === 0 ? .34 : strand === 1 ? .64 : .19;
+          const sigmaZ = strand === 0 ? .30 : strand === 1 ? .66 : .20;
+          const cross = Math.max(-2, Math.min(2, gaussian())) * width * sigmaX;
+          const x = v.x + branchOffset(strand, t) + cross;
+          const y = v.y;
+          const z = v.z + Math.max(-2.15, Math.min(2.15, gaussian())) * sigmaZ;
+          idleTargets[a] = -1.7 + (x + 4.9) * .37;
+          idleTargets[a + 1] = y * 2.2;
+          idleTargets[a + 2] = z - 7.5;
+          idleTargets[a + 3] = 0;
+          resultTargets[a] = x;
+          resultTargets[a + 1] = y;
+          resultTargets[a + 2] = z;
+          resultTargets[a + 3] = (random() < .055 ? 3.25 : 1.45 + random() * 1.15)
+            * resultFlowConfig.strandDensity[strand];
+        } else {
+          const column = columns[(i * 37) % columns.length];
+          fieldExitRates[i] = column.exitRate;
+          const y = -5.2 + fieldRandom() * 10.4;
+          const relativeY = (y - column.centerY) / column.spanY;
+          idleTargets[a] = column.x + column.lean * relativeY
+            + column.bend * (relativeY * relativeY - .12) + fieldVariation(.085);
+          idleTargets[a + 1] = y;
+          idleTargets[a + 2] = column.z + fieldVariation(.17);
+          const edge = Math.max(0, Math.min(1, (column.spanY / 2 - Math.abs(y - column.centerY)) / .34));
+          const gaps = column.gaps.reduce((visibility, gap) =>
+            visibility * Math.max(0, Math.min(1, (Math.abs(y - gap.y) - gap.width / 2) / .16)), 1);
+          const visible = edge * gaps;
+          const chosen = fieldRandom() < column.density;
+          const opacity = column.tier === 2 ? 1.15 + fieldRandom() * 1.6
+            : column.tier === 1 ? .45 + fieldRandom() * .95 : .10 + fieldRandom() * .46;
+          idleTargets[a + 3] = chosen ? opacity * visible : 0;
+          resultTargets[a] = idleTargets[a] + column.shift;
+          resultTargets[a + 1] = y;
+          resultTargets[a + 2] = idleTargets[a + 2] + column.exitDepth;
+          resultTargets[a + 3] = 0;
+        }
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
       geometry.setAttribute('aData', new THREE.BufferAttribute(attrs, 4));
+      geometry.setAttribute('aIdle', new THREE.BufferAttribute(idleTargets, 4));
+      geometry.setAttribute('aResult', new THREE.BufferAttribute(resultTargets, 4));
+      geometry.setAttribute('aStrand', new THREE.BufferAttribute(strandIds, 1));
+      geometry.setAttribute('aFieldExitRate', new THREE.BufferAttribute(fieldExitRates, 1));
       // aData: shade, opacity, drift amplitude, phase. Motion is computed on the GPU.
       const material = new THREE.ShaderMaterial({
         transparent: true,
@@ -525,17 +2094,42 @@
           uPointer: { value: new THREE.Vector2(100, 100) },
           uPointerStrength: { value: 0 },
           uPixelRatio: { value: renderer.getPixelRatio() },
-          uEntrance: { value: entering && !reduced.matches ? 0 : 1 }
+          uEntrance: { value: entering && !reduced.matches ? 0 : 1 },
+          uHomeToIdle: { value: 0 },
+          uToResults: { value: 0 },
+          uResultRawProgress: { value: 0 },
+          uResultProjectionView: { value: resultProjectionView },
+          uResultStartDepth: { value: resultFlowConfig.startDepth },
+          uResultStartOffsetX: { value: resultFlowConfig.startOffsetX },
+          uResultStartOpacity: { value: resultFlowConfig.startOpacity },
+          uResultApproachPower: { value: resultFlowConfig.approachPower },
+          uResultVerticalExtent: { value: 7 },
+          uResultGuideScale: { value: 1 },
+          uResultCameraDistance: { value: resultFlowConfig.cameraDistance },
+          uResultStrandDelay: { value: new THREE.Vector4(...resultFlowConfig.strandDelay) },
+          uResultStrandDepth: { value: new THREE.Vector4(...resultFlowConfig.strandStartDepth) },
+          uFieldExitPower: { value: resultFlowConfig.fieldExitPower },
+          uFieldFade: { value: new THREE.Vector2(...resultFlowConfig.fieldFade) }
         },
         vertexShader: `
           attribute vec4 aData;
-          uniform float uTime, uMotion, uPointerStrength, uPixelRatio, uEntrance;
+          attribute vec4 aIdle, aResult;
+          attribute float aStrand, aFieldExitRate;
+          uniform float uTime, uMotion, uPointerStrength, uPixelRatio, uEntrance, uHomeToIdle, uToResults, uResultRawProgress;
+          uniform float uResultStartDepth, uResultStartOffsetX, uResultStartOpacity, uResultApproachPower, uFieldExitPower;
+          uniform float uResultVerticalExtent, uResultGuideScale, uResultCameraDistance;
+          uniform vec4 uResultStrandDelay, uResultStrandDepth;
+          uniform vec2 uFieldFade;
+          uniform mat4 uResultProjectionView;
           uniform vec2 uPointer;
           varying float vShade, vOpacity;
           void main() {
-            vec3 p = position;
+            vec3 baseP = mix(position, aIdle.xyz, uHomeToIdle);
+            float travel = aStrand < 0. ? min(1., pow(uToResults, uFieldExitPower) * aFieldExitRate) : uToResults;
+            baseP = mix(baseP, aResult.xyz, travel);
+            vec3 p = baseP;
             float phase = aData.w;
-            float amp = aData.z * uMotion * mix(1.45, 1., uEntrance);
+            float amp = aData.z * uMotion * mix(1.45, 1., uEntrance) * mix(1., .42, uHomeToIdle);
             // Independent, continuous 3D paths stay close to each particle's home.
             p.x += amp * (sin(uTime * .58 + phase + position.y * 1.9) + .42 * sin(uTime * .31 + position.z * 3.4 + phase * 2.2));
             p.y += amp * (cos(uTime * .48 + phase * 1.6 + position.x * 1.4) + .30 * sin(uTime * .26 + position.z * 2.3));
@@ -546,8 +2140,33 @@
             float influence = exp(-dot(delta, delta) * .42) * uPointerStrength * uMotion;
             p.xy += normalize(delta + vec2(.0001)) * influence * .055;
             vShade = aData.x;
-            vOpacity = aData.y * mix(.10, 1., uEntrance);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+            float shapeOpacity = mix(1., aIdle.w, uHomeToIdle);
+            shapeOpacity = mix(shapeOpacity, aResult.w, uToResults);
+            if (aStrand < 0. && uToResults > 0.)
+              shapeOpacity = aIdle.w * (1. - smoothstep(uFieldFade.x, uFieldFade.y, uToResults));
+            vec4 projected = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+            if (aStrand >= 0. && uResultRawProgress > 0.) {
+              float delay = aStrand < .5 ? uResultStrandDelay.x
+                : aStrand < 1.5 ? uResultStrandDelay.y
+                : aStrand < 2.5 ? uResultStrandDelay.z : uResultStrandDelay.w;
+              float depthOffset = aStrand < .5 ? uResultStrandDepth.x
+                : aStrand < 1.5 ? uResultStrandDepth.y
+                : aStrand < 2.5 ? uResultStrandDepth.z : uResultStrandDepth.w;
+              float strandTime = clamp((uResultRawProgress - delay) / (1. - delay), 0., 1.);
+              float approach = pow(smoothstep(0., 1., strandTime), uResultApproachPower);
+              vec3 target = aResult.xyz + (p - baseP) + vec3(uResultStartOffsetX * (1. - approach),
+                0., (uResultStartDepth + depthOffset) * (1. - approach));
+              // Preserve the projected vertical coverage at every depth, including delayed branches.
+              float finalDistance = uResultCameraDistance - uResultGuideScale * aResult.z;
+              float currentDistance = uResultCameraDistance - uResultGuideScale * target.z;
+              target.y = aResult.y * uResultVerticalExtent * currentDistance / finalDistance
+                + (p.y - baseP.y);
+              projected = uResultProjectionView * modelMatrix * vec4(target, 1.);
+              shapeOpacity = aResult.w * mix(uResultStartOpacity, 1., smoothstep(0., .82, approach))
+                * smoothstep(0., .09, uToResults);
+            }
+            vOpacity = aData.y * shapeOpacity * mix(.10, 1., uEntrance);
+            gl_Position = projected;
             gl_PointSize = min(1.65, uPixelRatio * (0.72 + .54 * fract(phase * 17.1)));
           }
         `,
@@ -576,6 +2195,36 @@
       let entryStartedAt = 0;
       let entryUiShown = false;
       let entryDone = !entering;
+      let morph = null;
+      let homeGuideX = .32;
+      const easeMorph = t => t * t * (3 - 2 * t);
+      function setView(view, duration = 1400, options = {}) {
+        const targetIdle = view === 'home' ? 0 : 1;
+        const targetResults = view === 'search-results' ? 1 : 0;
+        const targetGuideX = view === 'home' ? homeGuideX : 0;
+        if (reduced.matches || duration <= 0) {
+          material.uniforms.uHomeToIdle.value = targetIdle;
+          material.uniforms.uToResults.value = targetResults;
+          material.uniforms.uResultRawProgress.value = targetResults;
+          guide.position.x = targetGuideX;
+          morph = null;
+          options?.onProgress?.(1);
+          renderer.render(scene, camera);
+          return;
+        }
+        morph = {
+          start: performance.now(), duration,
+          fromIdle: material.uniforms.uHomeToIdle.value,
+          fromResults: material.uniforms.uToResults.value,
+          fromRawResults: material.uniforms.uResultRawProgress.value,
+          fromGuideX: guide.position.x,
+          targetIdle, targetResults, targetGuideX,
+          particleEnd: options?.particleEnd ?? 1,
+          onProgress: options?.onProgress
+        };
+        morph.onProgress?.(0);
+        requestFrame();
+      }
 
       function finishEntry() {
         if (entryDone) return;
@@ -599,12 +2248,49 @@
         camera.left = -worldHeight * ratio / 2;
         camera.right = worldHeight * ratio / 2;
         camera.updateProjectionMatrix();
+        resultCamera.aspect = ratio;
+        resultCamera.fov = 2 * Math.atan(worldHeight / (2 * resultFlowConfig.cameraDistance)) * 180 / Math.PI;
+        resultCamera.updateProjectionMatrix();
+        resultCamera.updateMatrixWorld();
+        resultProjectionView.multiplyMatrices(resultCamera.projectionMatrix, resultCamera.matrixWorldInverse);
         const fit = Math.min(1, (worldHeight * ratio) / 10.3);
-        guide.scale.setScalar(mobile ? Math.min(fit, .83) : fit);
-        guide.position.x = mobile ? .05 : .32;
-        guide.position.y = mobile ? -.50 : -.05;
+        guide.scale.setScalar(mobile ? Math.min(fit, .26) : fit * .92);
+        const visualRect = visual.getBoundingClientRect();
+        const railLeft = rail.getBoundingClientRect().left;
+        const targetRight = window.innerWidth - railLeft;
+        // Project the counter rim to the screen with the same outer margin as the rail.
+        homeGuideX = mobile ? .05
+          : (targetRight - visualRect.left - w / 2) * worldHeight / h - counterRadiusX * guide.scale.x;
+        if (morph && morph.targetIdle === 0) morph.targetGuideX = homeGuideX;
+        else if (!morph) guide.position.x = document.querySelector('.app').classList.contains('mode-search') ? 0 : homeGuideX;
+        guide.position.y = document.querySelector('.app').classList.contains('mode-search') ? 0 : mobile ? -.50 : -.05;
+        material.uniforms.uResultGuideScale.value = guide.scale.x;
+        material.uniforms.uResultVerticalExtent.value = worldHeight / (2 * guide.scale.x) * resultFlowConfig.overscan;
         material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
         renderer.render(scene, camera);
+        window.dispatchEvent(new Event('library:result-resize'));
+      }
+
+      function projectResultNodes(anchors) {
+        const w = visual.clientWidth, h = visual.clientHeight;
+        guide.updateMatrixWorld(true);
+        resultCamera.updateMatrixWorld(true);
+        return anchors.map(({ strand, yFraction }) => {
+          let nearest = null;
+          let distance = Infinity;
+          for (let step = 0; step <= 160; step++) {
+            const t = step / 160;
+            const point = flowCenter(t);
+            point.x += branchOffset(strand, t);
+            point.y *= material.uniforms.uResultVerticalExtent.value;
+            point.applyMatrix4(guide.matrixWorld).project(resultCamera);
+            const x = (point.x + 1) * w / 2;
+            const y = (1 - point.y) * h / 2;
+            const delta = Math.abs(y - yFraction * h);
+            if (delta < distance) { nearest = { x, y }; distance = delta; }
+          }
+          return nearest;
+        });
       }
 
       visual.addEventListener('pointermove', event => {
@@ -642,6 +2328,20 @@
         elapsed += delta;
         pointerNow.lerp(pointerTarget, .045);
         pointerStrength += (strengthTarget - pointerStrength) * .035;
+        if (morph) {
+          const t = Math.max(0, Math.min(1, (now - morph.start) / morph.duration));
+          const eased = easeMorph(t);
+          const resultTime = morph.targetResults > morph.fromResults
+            ? Math.min(1, t / morph.particleEnd) : t;
+          material.uniforms.uHomeToIdle.value = morph.fromIdle + (morph.targetIdle - morph.fromIdle) * eased;
+          material.uniforms.uToResults.value = morph.fromResults
+            + (morph.targetResults - morph.fromResults) * easeMorph(resultTime);
+          material.uniforms.uResultRawProgress.value = morph.fromRawResults
+            + (morph.targetResults - morph.fromRawResults) * resultTime;
+          guide.position.x = morph.fromGuideX + (morph.targetGuideX - morph.fromGuideX) * eased;
+          morph.onProgress?.(t);
+          if (t >= 1) morph = null;
+        }
         if (!entryDone) {
           const progress = Math.max(0, Math.min(1, (now - entryStartedAt) / libraryEntryTiming.particle));
           entrance = progress * progress * (3 - 2 * progress);
@@ -666,9 +2366,11 @@
       // Shape targets can later be swapped without replacing the Points object.
       window.libraryParticleGuide = {
         particleCount: count,
-        morphTo(shapeName) { window.dispatchEvent(new CustomEvent('library:shape-request', { detail: { shapeName } })); },
-        returnToGuide() { this.morphTo('guide'); }
+        setView, projectResultNodes,
+        morphTo(shapeName) { setView(shapeName === 'guide' ? 'home' : shapeName); },
+        returnToGuide() { setView('home'); }
       };
+      window.dispatchEvent(new Event('library:particles-ready'));
     }
   </script>
 </body>

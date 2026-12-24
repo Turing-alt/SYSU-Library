@@ -1,0 +1,20 @@
+SET NAMES utf8mb4;
+-- MySQL 8，在目标库中手动执行一次。请先备份。时间按系统数据库会话的北京时间。
+CREATE TABLE 公告置顶锁 (编号 TINYINT PRIMARY KEY) ENGINE=InnoDB;
+INSERT INTO 公告置顶锁 VALUES (1);
+CREATE TABLE 公告阅读记录 (
+  公告ID INT UNSIGNED NOT NULL,
+  读者ID INT UNSIGNED NOT NULL,
+  已读版本 BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (公告ID,读者ID),
+  FOREIGN KEY (公告ID) REFERENCES 公告信息表(公告ID) ON DELETE CASCADE
+) ENGINE=InnoDB;
+ALTER TABLE `公告信息表`
+  ADD COLUMN `置顶开始时间` DATETIME NULL,
+  ADD COLUMN `置顶结束时间` DATETIME NULL,
+  ADD COLUMN `发布部门` VARCHAR(120) NOT NULL DEFAULT '',
+  ADD COLUMN `附件链接` TEXT NULL,
+  ADD COLUMN `公告版本` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  ADD CONSTRAINT chk_notice_period CHECK (
+    (`置顶开始时间` IS NULL AND `置顶结束时间` IS NULL) OR
+    (`置顶开始时间` IS NOT NULL AND `置顶结束时间` IS NOT NULL AND `置顶开始时间` < `置顶结束时间`));

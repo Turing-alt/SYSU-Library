@@ -1,0 +1,54 @@
+.library-message-dialog {
+  --dialog-accent: #e8e8e8;
+  width: min(530px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: clamp(24px, 4vw, 38px);
+  overflow-y: auto;
+  border: 1px solid var(--dialog-accent);
+  border-radius: 0;
+  background: #050505;
+  color: #f5f5f3;
+  box-shadow: none;
+  scrollbar-color: #555 #050505;
+}
+.library-message-dialog[data-tone="error"] { --dialog-accent: #e87970; }
+.library-message-dialog[data-tone="warning"] { --dialog-accent: #e5bd54; }
+.library-message-dialog::backdrop { background: rgb(0 0 0 / .82); }
+.library-message-dialog h2 {
+  margin: 0;
+  color: var(--dialog-accent);
+  font: 400 clamp(27px, 5vw, 34px)/1.28 "Songti SC", "Noto Serif SC", SimSun, serif;
+  letter-spacing: .02em;
+  text-wrap: balance;
+}
+.library-message-dialog .library-message-subtitle {
+  margin: 5px 0 0;
+  color: #bdbdbd;
+  font: 12px/1.6 Arial, sans-serif;
+  letter-spacing: .16em;
+  overflow-wrap: anywhere;
+}
+.library-message-dialog .library-message-body {
+  margin: 30px 0 0;
+  color: #f0f0ee;
+  font: 16px/1.75 "Songti SC", "Noto Serif SC", SimSun, serif;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.library-message-meta { display: grid; grid-template-columns: minmax(80px, 7em) minmax(0, 1fr); gap: 10px 12px; margin: 20px 0 0; padding-top: 17px; border-top: 1px solid #777; font: 13px/1.55 "Microsoft YaHei", sans-serif; }
+.library-message-meta[hidden] { display: none; }
+.library-message-meta dt { color: #aaa; }
+.library-message-meta dd { margin: 0; color: #eee; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.library-message-actions { display: flex; width: 100%; margin-top: 34px; }
+.library-message-actions button { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 12px 8px; border: 1px solid #aaa; border-radius: 0; background: #050505; color: #f5f5f3; font: 14px/1.35 "Microsoft YaHei", sans-serif; cursor: pointer; }
+.library-message-actions button + button { border-left: 0; }
+.library-message-actions button.library-message-primary { border-color: #fff; background: #fff; color: #050505; }
+.library-message-actions button:hover:not(:disabled) { outline: 1px solid currentColor; outline-offset: -4px; }
+.library-message-actions button:focus-visible { outline: 2px solid #e5bd54; outline-offset: 3px; }
+.library-message-actions button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 440px) {
+  .library-message-dialog .library-message-body { margin-top: 23px; font-size: 15px; }
+  .library-message-actions { margin-top: 27px; }
+  .library-message-actions button { font-size: 12px; }
+}
