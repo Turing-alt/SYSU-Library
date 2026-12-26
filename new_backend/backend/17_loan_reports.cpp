@@ -106,6 +106,27 @@ Result<QList<LoanInfo>> LibraryService::readLoans(const LoanFilter &f, std::opti
     return {loans, Error::None, {}};
 }
 
+Result<QList<BookLoanCount>> LibraryService::getLoanStatistics()
+{
+    if (!current || current->role != Role::Reader)
+        return {std::nullopt, Error::Forbidden, "请先登录读者账号"};
+    QSqlQuery q(db);
+    if (!db.isOpen() || !q.exec(
+        "SELECT b.书目ID,b.书名,t.n,b.作者 FROM ("
+        "SELECT c.书目ID,COUNT(*) AS n FROM 借阅信息表 l "
+        "JOIN 实体书表 c ON c.唯一条形码=l.实体书ID "
+        "GROUP BY c.书目ID ORDER BY n DESC,c.书目ID LIMIT 5"
+        ") t JOIN 图书信息表 b ON b.书目ID=t.书目ID ORDER BY t.n DESC,b.书目ID"))
+        return {std::nullopt, Error::DatabaseError, "热门借书榜暂时无法加载"};
+    QList<BookLoanCount> ranking;
+    while (q.next())
+        ranking.append(BookLoanCount{q.value(0).toUInt(), q.value(1).toString(),
+                                     q.value(2).toULongLong(), q.value(3).toString()});
+    if (q.lastError().isValid())
+        return {std::nullopt, Error::DatabaseError, "热门借书榜读取失败"};
+    return {ranking, Error::None, {}};
+}
+
 Result<LoanStatistics> LibraryService::getLoanStatistics(QDate from, QDate through)
 {
     if (!current || current->role != Role::Admin)
