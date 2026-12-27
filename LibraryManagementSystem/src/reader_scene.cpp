@@ -231,6 +231,18 @@ Map ReaderScene::dispatch(const QString &op,const Map &args)
         }
         if(op=="allFavorites")
             return {{"items",items},{"total",total},{"categories",categories},{"page",current}};
+        if(op=="recommended") {
+            Map out{{"items",items},{"total",total}};
+            auto stats=s->getLoanStatistics();
+            if(!ok(stats)) out["rankingError"]=stats.message;
+            else {
+                List ranking;
+                for(const auto &b:*stats.data)
+                    ranking<<Map{{"id",b.bookId},{"title",b.title},{"author",b.author},{"count",b.count}};
+                out["ranking"]=ranking;
+            }
+            return out;
+        }
     } else if(op=="detail") {
         auto r=s->getBookDetail(id);
         if(!ok(r)) return fail(r.message);

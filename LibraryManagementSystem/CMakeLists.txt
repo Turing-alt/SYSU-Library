@@ -20,6 +20,11 @@ qt_add_executable(LibraryDesk WIN32
     src/main_window.h
 )
 target_compile_features(LibraryDesk PRIVATE cxx_std_17)
+if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # Generated Qt Quick cache files can exceed the standard COFF section count.
+    set_property(SOURCE "${CMAKE_CURRENT_BINARY_DIR}/.rcc/qmlcache/LibraryDesk_src_qml_Reader_qml.cpp"
+                 APPEND PROPERTY COMPILE_OPTIONS "-Wa,-mbig-obj")
+endif()
 target_link_libraries(LibraryDesk PRIVATE Qt6::Widgets Qt6::QuickWidgets Qt6::QuickControls2 library_backend)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../DesktopRuntime.cmake")
 library_desktop_runtime(LibraryDesk)

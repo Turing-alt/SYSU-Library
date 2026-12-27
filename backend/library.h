@@ -206,6 +206,7 @@ struct BookLoanCount {
     Id bookId = 0;
     QString title;
     quint64 count = 0;
+    QString author;
 };
 struct LoanStatistics {
     QDate from, through;
@@ -351,6 +352,8 @@ public:
     Result<QList<NoticeInfo>> listAnnouncements();
     Result<QList<LoanInfo>> searchLoans(const LoanFilter &filter = {});
     Result<LoanStatistics> getLoanStatistics(QDate from, QDate through);
+    // 读者端只展示全馆累计借出前五名。
+    Result<QList<BookLoanCount>> getLoanStatistics();
     Result<RenewalReceipt> renewMyLoan(Id loanId);
     Result<ReminderReceipt> sendOverdueReminder(Id loanId);
     Result<Id> deleteAnnouncement(Id noticeId);

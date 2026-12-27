@@ -1236,6 +1236,80 @@ Rectangle {
             }
         }
     }
+    component LoanRanking: Column {
+        id:chart
+        readonly property var entries:app.dataSet.ranking||[]
+        readonly property real peak:entries.length?Math.max(1,entries[0].count):1
+        readonly property color accent:app.day?"#00754a":"#00cc76"
+        readonly property color secondary:app.day?"#48627a":"#849bb1"
+        width:parent.width
+        Space {amount:32}
+        Txt {text:"热门借书榜";size:22;tracking:5;font.family:app.sans}
+        Space {amount:7}
+        Item {
+            width:parent.width;height:20*app.u
+            Meta {text:"全馆累计借出  /  MOST BORROWED";size:12;color:chart.secondary;font.family:app.sans}
+            Meta {anchors.right:parent.right;visible:chart.entries.length>0
+                text:chart.entries.length===1?"RANKING 01":"RANKING 01–0"+chart.entries.length
+                size:12;color:chart.secondary;font.family:app.sans}
+        }
+        Space {amount:14}
+        Row {
+            visible:!chart.entries.length;spacing:20
+            Body {height:48;text:app.dataSet.rankingError||"暂无借出记录。"}
+            Click {visible:!!app.dataSet.rankingError;text:"重试";anchors.verticalCenter:parent.verticalCenter;onClicked:app.reload()}
+        }
+        Repeater {
+            model:chart.entries
+            AbstractButton {
+                id:rank
+                required property int index
+                required property var modelData
+                readonly property bool highlighted:hovered||visualFocus
+                width:chart.width;height:Math.max(60,78*app.u);padding:0;hoverEnabled:true
+                Accessible.name:modelData.title+"，累计借出 "+modelData.count+" 次"
+                onClicked:app.detail(modelData.id)
+                HoverHandler {cursorShape:Qt.PointingHandCursor}
+                ToolTip.visible:hovered && (bookName.truncated||writer.truncated)
+                ToolTip.delay:450
+                ToolTip.text:modelData.title+"  ·  "+modelData.author
+                background:Item {}
+                contentItem:Item {
+                    Txt {
+                        text:"0"+(rank.index+1);height:parent.height;size:26
+                        font.family:app.roman;font.italic:true;color:rank.highlighted?app.ink:chart.secondary
+                    }
+                    Item {
+                        id:track
+                        x:Math.max(46,58*app.u);width:parent.width-x-writer.width-24*app.u
+                        height:42*app.u;anchors.verticalCenter:parent.verticalCenter
+                        Txt {
+                            id:bookName
+                            x:rank.highlighted?5:0;width:amount.x-x-16;height:parent.height-6
+                            text:rank.modelData.title;size:19;font.family:app.sans;font.bold:true
+                            Behavior on x {NumberAnimation {duration:140}}
+                        }
+                        Row {
+                            id:amount;anchors.right:parent.right;height:parent.height-6;spacing:12*app.u
+                            Txt {height:parent.height;text:String(rank.modelData.count);size:14;color:chart.accent;tracking:1}
+                            Meta {height:parent.height;text:"BORROWS";size:13;font.family:app.sans}
+                        }
+                        Rectangle {
+                            anchors.bottom:parent.bottom;width:parent.width;height:2*app.u;color:app.line
+                            Rectangle {height:parent.height;width:parent.width*rank.modelData.count/chart.peak;color:chart.accent}
+                        }
+                    }
+                    Txt {
+                        id:writer;anchors.right:parent.right;width:parent.width*.145;height:parent.height
+                        horizontalAlignment:Text.AlignRight;color:chart.secondary;font.family:app.sans
+                        text:rank.modelData.author||"—";size:13
+                    }
+                }
+            }
+        }
+        Space {amount:18}
+        Line {width:parent.width}
+    }
     Component {
         id:shelfPage
         Sheet {
@@ -1247,9 +1321,10 @@ Rectangle {
                 english:shelf.browse?"BROWSE BY SUBJECT":"RECOMMENDED"
                 count:String(shelf.filtered.length).padStart(2,"0");backLabel:"返回"
             }
+            LoanRanking {visible:!shelf.browse}
             Tabs {
                 names:shelf.browse?app.dataSet.categories:["馆员精选 / STAFF PICKS","为你推荐 / FOR YOU"]
-                onSelect:n=>app.refine({tab:n})
+                onSelect:n=>app.refine({tab:n,offset:shelf.browse?0:shelf.contentY})
             }
             Empty {visible:!shelf.filtered.length;text:"暂无相关图书。"}
             Repeater {model:shelf.filtered
