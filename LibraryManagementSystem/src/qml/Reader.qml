@@ -1270,7 +1270,7 @@ Rectangle {
                 Accessible.name:modelData.title+"，累计借出 "+modelData.count+" 次"
                 onClicked:app.detail(modelData.id)
                 HoverHandler {cursorShape:Qt.PointingHandCursor}
-                ToolTip.visible:hovered && (bookName.truncated||writer.truncated)
+                ToolTip.visible:hovered && (rankingBookName.truncated||writer.truncated)
                 ToolTip.delay:450
                 ToolTip.text:modelData.title+"  ·  "+modelData.author
                 background:Item {}
@@ -1284,7 +1284,7 @@ Rectangle {
                         x:Math.max(46,58*app.u);width:parent.width-x-writer.width-24*app.u
                         height:42*app.u;anchors.verticalCenter:parent.verticalCenter
                         Txt {
-                            id:bookName
+                            id:rankingBookName
                             x:rank.highlighted?5:0;width:amount.x-x-16;height:parent.height-6
                             text:rank.modelData.title;size:19;font.family:app.sans;font.bold:true
                             Behavior on x {NumberAnimation {duration:140}}
