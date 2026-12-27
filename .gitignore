@@ -1,5 +1,6 @@
 /QT大作业/
 **/build/
+**/.qtcreator/
 **/debug/
 **/release/
 *.user

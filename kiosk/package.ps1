@@ -1,5 +1,5 @@
 # Run after a successful build with the Qt MinGW kit on PATH.
-param([string]$BuildDir = "$PSScriptRoot/build")
+param([string]$BuildDir = "$PSScriptRoot/build/desktop")
 $ErrorActionPreference = 'Stop'
 $qt = Split-Path (Get-Command windeployqt.exe).Source
 $dist = Join-Path $PSScriptRoot 'dist'

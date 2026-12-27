@@ -44,7 +44,7 @@ Result<NoticeInfo> LibraryService::saveAnnouncement(std::optional<Id> noticeId,c
     const bool extended=upgraded(db);
     const auto fields=options.value_or(NoticeOptions{});
     if (!extended && (!fields.start.isEmpty() || !fields.end.isEmpty() || !fields.department.isEmpty() || !fields.links.isEmpty()))
-        return {std::nullopt,Error::DatabaseError,"请先由管理员执行 notice_upgrade.sql 升级公告表。"};
+        return {std::nullopt,Error::DatabaseError,"无法保存公告的置顶时间、发布部门或附件链接，请检查数据库表结构。"};
     if (fields.department.size()>120 || fields.links.toUtf8().size()>65535)
         return {std::nullopt,Error::InvalidInput,"发布部门或附件链接过长。"};
     for (const auto &line:fields.links.split('\n',Qt::SkipEmptyParts)) {
